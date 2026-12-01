@@ -5,6 +5,8 @@
 #include "display/utility/layoutSizes.h"
 #include "display/utility/DefaultColors.h"
 #include "display/utility/DefaultStyles.h"
+#include "display/primitives/Button.h"
+#include "display/primitives/Label.h"
 
 #include  "core/actions/Actions.h"
 
@@ -67,25 +69,11 @@ VirtualMidiKeyboard::VirtualMidiKeyboard(BaseWidget * parent, UIContext * const 
         k->note = _defaultWhiteNotes[i];
         k->touchDownCallback([k, this](const GestLib::TouchDownEvent &td) -> bool {
             k->setColor(Colors::ButtonPressed);
-            LOG_INFO("Key pressed: %d", (k->note + this->octaveModifier()));
-            auto act = std::make_unique<slr::Actions::VMKTrigger>();
-            act->note = k->note + this->octaveModifier();
-            act->velocity = 127;
-            act->channel = 0;
-            act->isPressed = true;
-            slr::EmitAction(std::move(act));
-            return true;
+            return keyAction(k, true);
         }); 
         k->touchUpCallback([k, this](const GestLib::TouchUpEvent &tu) -> bool {
             k->setColor(Colors::White);
-            LOG_INFO("Key released: %d", (k->note + this->octaveModifier()));
-            auto act = std::make_unique<slr::Actions::VMKTrigger>();
-            act->note = k->note + this->octaveModifier();
-            act->velocity = 127;
-            act->channel = 0;
-            act->isPressed = false;
-            slr::EmitAction(std::move(act));
-            return true;
+            return keyAction(k, false);
         });
 
         _keys.push_back(k);
@@ -109,29 +97,40 @@ VirtualMidiKeyboard::VirtualMidiKeyboard(BaseWidget * parent, UIContext * const 
         k->note = _defaultBlackNotes[i];
         k->touchDownCallback([k, this](const GestLib::TouchDownEvent &tap) -> bool {
             k->setColor(Colors::ButtonPressed);
-            LOG_INFO("Key pressed: %d", (k->note + this->octaveModifier()));
-            auto act = std::make_unique<slr::Actions::VMKTrigger>();
-            act->note = k->note + this->octaveModifier();
-            act->velocity = 127;
-            act->channel = 0;
-            act->isPressed = true;
-            slr::EmitAction(std::move(act));
-            return true;
+            return keyAction(k, true);
         });
         k->touchUpCallback([k, this](const GestLib::TouchUpEvent &tu) -> bool {
             k->setColor(Colors::Black);
-            LOG_INFO("Key released: %d", (k->note + this->octaveModifier()));
-            auto act = std::make_unique<slr::Actions::VMKTrigger>();
-            act->note = k->note + this->octaveModifier();
-            act->velocity = 127;
-            act->channel = 0;
-            act->isPressed = false;
-            slr::EmitAction(std::move(act));
-            return true;
+            return keyAction(k, false);
         });
         
         _keys.push_back(k);
     }
+
+    
+    _btnOctaveUp = std::make_unique<Button>(this, "Up");
+    _btnOctaveUp->setPos(1700, 20);
+    _btnOctaveUp->tapCallback([this](const GestLib::TapGesture &tap) -> bool {
+        if(this->_octave < 72) {
+            this->_octave += 12;
+            this->_lblOctave->setText(std::to_string(this->_octave));
+        }
+        return true;
+    });
+    
+    _btnOctaveDown = std::make_unique<Button>(this, "Down");
+    _btnOctaveDown->setPos(1800, 20);
+    _btnOctaveDown->tapCallback([this](const GestLib::TapGesture &tap) -> bool {
+        if(this->_octave > -36) {
+            this->_octave -= 12;
+            this->_lblOctave->setText(std::to_string(this->_octave));
+        }
+        return true;
+    });
+    
+    _lblOctave = std::make_unique<Label>(this, "0");
+    _lblOctave->setPos(1640, 40);
+    _lblOctave->setSize(100, 40);
 }
 
 VirtualMidiKeyboard::~VirtualMidiKeyboard() {
@@ -148,6 +147,20 @@ VirtualMidiKeyboard::Key::Key(BaseWidget *parent, std::string text) :
 
 VirtualMidiKeyboard::Key::~Key() {
 
+}
+
+bool VirtualMidiKeyboard::keyAction(const Key *k, bool isPressed) const {
+    int key = k->note + _octave;
+    if(key < 0 || key > 127) return true;
+
+    LOG_INFO("Key pressed: %d", key);
+    auto act = std::make_unique<slr::Actions::VMKTrigger>();
+    act->note = key;
+    act->velocity = 127;
+    act->channel = 0;
+    act->isPressed = isPressed;
+    slr::EmitAction(std::move(act));
+    return true;
 }
 
 }

@@ -68,6 +68,16 @@ bool RtEngine::init() {
              SettingsManager::getBlockSize(), 
              DEFAULT_BUFFER_CHANNELS, DEFAULT_BUFFER_CHANNELS)) {
         //error
+
+#if !defined(__aarch64__)
+        LOG_FAIL("Failed to init %s, falling back to dummy", SettingsManager::getAudioDriver().c_str());
+        _driver.reset();
+
+        _driver = AudioDriverFactory::create("Dummy Driver");
+        _driver->init(SettingsManager::getSampleRate(), SettingsManager::getBlockSize(), DEFAULT_BUFFER_CHANNELS, DEFAULT_BUFFER_CHANNELS);
+        _state = RtState::STOP;
+        return true;
+#endif
         _state = RtState::ERROR;
         return false;
     }

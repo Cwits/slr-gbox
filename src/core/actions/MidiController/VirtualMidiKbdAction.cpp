@@ -27,8 +27,8 @@ VMKTriggerAction::~VMKTriggerAction() {
 void VMKTriggerAction::exec(ControlContext &ctx) {
     assert(getState() == ActionState::Executing);
 
-    if(_action.note < 1 || _action.note > 127) {
-        LOG_ERROR("Wrong note value %d expected >= 1 and <= 127", _action.note); 
+    if(_action.note < 0 || _action.note > 127) {
+        LOG_ERROR("Wrong note value %d expected >= 0 and <= 127", _action.note); 
         abortAction();
         return; 
     }

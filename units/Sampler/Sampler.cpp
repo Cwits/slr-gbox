@@ -12,10 +12,21 @@
 #include "core/utility/basicMidiManipulation.h"
 
 #include "common/logger.h"
+#include "common/Math.h"
 
 #include <cassert>
 #include <algorithm>
 #include <limits>
+
+/*
+    further study
+    https://en.wikipedia.org/wiki/Audio_time_stretching_and_pitch_scaling
+
+    windowed-sinc interpolation, FIR polyphase resampling
+    Time-Domain - WSOLA, PSOLA
+    Frequency-Domain - FFT, Phase Vocoder 
+
+*/
 
 namespace slr {
 
@@ -147,10 +158,13 @@ void Sampler::addVoice(uint8_t velocity, uint8_t pitch, frame_t playbackStart, f
             Voice &v = _voices[i];
             if(!v.active) continue;
 
+            float pitchFactor = (float)pitch/(float)_rootPitch;
             v.velocity = velocity;
             v.pitch = pitch;
+            v.pitchFactor = pitchFactor;
             v.playbackPosition = playbackStart;
-            v.playbackEnd = playbackEnd;
+            v.drawablePlayback = playbackStart;
+            v.playbackEnd = Math::floor(playbackEnd / pitchFactor);
             v.delayBeforePlayback = delayBeforePlayback;
             v.active = true;
             break;
@@ -162,10 +176,13 @@ void Sampler::addVoice(uint8_t velocity, uint8_t pitch, frame_t playbackStart, f
         Voice &v = _voices[i];
         if(v.active) continue;
 
+        float pitchFactor = (float)pitch/(float)_rootPitch;
         v.velocity = velocity;
         v.pitch = pitch;
+        v.pitchFactor = pitchFactor;
         v.playbackPosition = playbackStart;
-        v.playbackEnd = playbackEnd;
+        v.drawablePlayback = playbackStart;
+        v.playbackEnd = Math::floor(playbackEnd / pitchFactor);
         v.delayBeforePlayback = delayBeforePlayback;
         v.active = true;
         break;
@@ -194,29 +211,90 @@ void Sampler::playbackVoices(const AudioContext &ctx) const {
         Voice &v = _voices[vv];
         if(!v.active) continue;
 
-        //mix audio
-        frame_t toPlay = 0;
-        // frame_t playbackStart = 0;
-        if(v.playbackPosition + ctx.blockSize <= v.playbackEnd) toPlay = ctx.blockSize;
-        else {
-            toPlay = v.playbackEnd - v.playbackPosition; 
-            v.active = false; //last thing
-            _activeVoiceCount--;
-        }
+        if(v.pitch == _rootPitch) {
+            //sum
+            frame_t counter = 0;
+            frame_t startPosition = 0;
+            frame_t endPosition = 0;
+            if(v.playbackPosition + ctx.blockSize <= v.playbackEnd) {
+                startPosition = v.playbackPosition;
+                endPosition = startPosition + ctx.blockSize;
+                v.playbackPosition += ctx.blockSize;
+                v.drawablePlayback += ctx.blockSize;
+            } else {
+                startPosition = v.playbackPosition;
+                endPosition = (v.playbackEnd - v.playbackPosition);
+                v.playbackPosition += (v.playbackEnd - v.playbackPosition);
+                v.drawablePlayback += (v.playbackEnd - v.playbackPosition);
 
-        const AudioBuffer * raw = _file->data();
-        if(raw->channels() == 2) {
-            for(frame_t s=0; s<toPlay; ++s) {
-                (*_outputs)[0][s] += (*raw)[0][s+v.playbackPosition];
-                (*_outputs)[1][s] += (*raw)[1][s+v.playbackPosition];
+                v.active = false; //last thing
+                _activeVoiceCount--;
+            }
+
+            const AudioBuffer * raw = _file->data();
+            if(raw->channels() == 2) {
+                for(frame_t s=startPosition; s<endPosition; ++s, ++counter) {
+                    (*_outputs)[0][counter] += (*raw)[0][s];
+                    (*_outputs)[1][counter] += (*raw)[1][s];
+                }
+            } else {
+                for(frame_t s=startPosition; s<endPosition; ++s, ++counter) {
+                    (*_outputs)[0][counter] += (*raw)[0][s];
+                    (*_outputs)[1][counter] += (*raw)[0][s];
+                }
             }
         } else {
-            for(frame_t s=0; s<toPlay; ++s) {
-                (*_outputs)[0][s] += (*raw)[0][s+v.playbackPosition];
-                (*_outputs)[1][s] += (*raw)[0][s+v.playbackPosition];
+            frame_t toPlay = 0;
+            if(v.playbackPosition + ctx.blockSize <= v.playbackEnd) {
+                toPlay = ctx.blockSize;
+            } else {
+                toPlay = (v.playbackEnd - v.playbackPosition);
+
+                v.active = false; //last thing
+                _activeVoiceCount--;
             }
+            
+            // float pitchFactor = (float)v.pitch/(float)_rootPitch;
+            float toRead = ctx.blockSize * v.pitchFactor;
+            float diff = ctx.blockSize / toRead;
+
+            const AudioBuffer * raw = _file->data();
+            if(raw->channels() == 1) {
+                for(frame_t f=0; f<toPlay; ++f) {
+                    frame_t readidx = Math::floor((f+v.playbackPosition)*v.pitchFactor);
+
+                    sample_t s1 = 0.0f;
+                    for(frame_t acc=0; acc<diff; ++acc) {
+                        s1 += (*raw)[0][readidx+acc];
+                    }
+
+                    s1 /= diff;
+
+                    (*_outputs)[0][f] += (s1);
+                    (*_outputs)[1][f] += (s1);
+                }
+            } else if(raw->channels() == 2) {
+               for(frame_t f=0; f<toPlay; ++f) {
+                    frame_t readidx = Math::floor((f+v.playbackPosition)*v.pitchFactor);
+
+                    sample_t s1 = 0.0f;
+                    sample_t s2 = 0.0f;
+                    for(frame_t acc=0; acc<diff; ++acc) {
+                        s1 += (*raw)[0][readidx+acc];
+                        s2 += (*raw)[1][readidx+acc];
+                    }
+
+                    s1 /= diff;
+                    s2 /= diff;
+
+                    (*_outputs)[0][f] += (s1);
+                    (*_outputs)[1][f] += (s2);
+                }
+            }
+
+            v.playbackPosition += toPlay;
+            v.drawablePlayback += Math::floor(toRead);
         }
-        v.playbackPosition += toPlay;
         // LOG_INFO("Voice pos: %lu total: %lu", v.playbackPosition, v.playbackEnd);
     }
 }

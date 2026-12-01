@@ -20,6 +20,7 @@ struct Voice {
     frame_t playbackPosition;
     frame_t playbackEnd;
     frame_t delayBeforePlayback;
+    frame_t drawablePlayback;
 
     void clear() {
         active = false;
@@ -29,6 +30,8 @@ struct Voice {
         playbackEnd = 0;
         delayBeforePlayback = 0;
     }
+
+    float pitchFactor;
 };
 
 struct Sampler : public AudioUnit {

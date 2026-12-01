@@ -11,6 +11,8 @@
 namespace UI {
 
 class UIContext;
+struct Button;
+struct Label;
 
 struct VirtualMidiKeyboard : public Popup {
     VirtualMidiKeyboard(BaseWidget * parent, UIContext * const uictx);
@@ -28,7 +30,11 @@ struct VirtualMidiKeyboard : public Popup {
         int note;
     };
 
+    bool keyAction(const Key *k, bool isPressed) const;
     std::vector<Key*> _keys;
+    std::unique_ptr<Button> _btnOctaveUp;
+    std::unique_ptr<Button> _btnOctaveDown;
+    std::unique_ptr<Label> _lblOctave;
 };
 
 }

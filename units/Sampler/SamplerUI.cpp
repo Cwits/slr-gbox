@@ -188,7 +188,7 @@ void SamplerUI::SamplerUnitUI::pollUIUpdate() {
                 continue;
             }
 
-            float res = Math::round(framesPerPixel*(v.playbackPosition-_timeline->nudge()));
+            float res = Math::round(framesPerPixel*(v.drawablePlayback-_timeline->nudge()));
             int posx = res + 10;
             
             vl.active = true;
