@@ -316,11 +316,11 @@ void RtEngine::addTask(RtTask * task) {
     _rtTasks.push(task);
 }
 
-const int RtEngine::blockSize() const {
+int RtEngine::blockSize() const {
     return _driver->bufferSize();
 }
 
-const int RtEngine::channels() const {
+int RtEngine::channels() const {
     return _driver->outputCount();
 }
 

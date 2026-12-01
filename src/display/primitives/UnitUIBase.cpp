@@ -37,7 +37,7 @@ UnitUIBase::~UnitUIBase() {
     // LOG_INFO("Display Unit UI deleted");
 }
 
-const slr::ID UnitUIBase::id() const {
+slr::ID UnitUIBase::id() const {
     return _view->id();
 }
 

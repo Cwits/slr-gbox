@@ -42,7 +42,7 @@ struct UnitUIBase {
 
     PushUIContext * uictx() const { return _puictx; }
 
-    const slr::ID id() const { return _uniqueId; }
+    slr::ID id() const { return _uniqueId; }
 
     private:
     const std::shared_ptr<const slr::AudioUnitView> _view;

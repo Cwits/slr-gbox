@@ -29,7 +29,7 @@ class ProjectView {
     ~ProjectView();
 
     std::shared_ptr<AudioUnitView> createUnitView(const ControlContext &ctx, const UnitDescriptor *desc, AudioUnit * au);
-    const std::size_t unitCount() const { return _unitViewList.size(); }
+    std::size_t unitCount() const { return _unitViewList.size(); }
     std::vector<AudioUnitView*> unitList();
     AudioUnitView * getUnitById(ID id);
     AudioUnitView * findUnitByName(const std::string &name);
@@ -49,7 +49,7 @@ class ProjectView {
     TimelineView & timeline() { return _timeline; }
     static ProjectView & getProjectView();
 
-    const uint64_t version() const { return _version.load(std::memory_order_acquire); }
+    uint64_t version() const { return _version.load(std::memory_order_acquire); }
 
     ClipItemView * createClipView(const ClipItem *item, const ClipContentView &cont);
     ClipItemView * findClipViewById(ID id);

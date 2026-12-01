@@ -38,14 +38,14 @@ class Project {
     void stopAfterRecord();
     void stopAfterPlay();
 
-    const bool isSolo() const { return _isSolo; }
+    bool isSolo() const { return _isSolo; }
 
     //nonRT
     AudioUnit * createUnit(BufferManager * bmem, const UnitDescriptor *desc, const ID forcedId);
     std::unique_ptr<AudioUnit> removeUnit(ID id);
     void appendUnit(std::unique_ptr<AudioUnit> unit); //for delete undo??
 
-    const std::size_t getUnitCount() const { return _unitList.size(); }
+    std::size_t getUnitCount() const { return _unitList.size(); }
     AudioUnit * getUnitById(ID id); //for building track graph???
     const std::vector<std::unique_ptr<AudioUnit>> & getAllUnits() const { return _unitList; }
 

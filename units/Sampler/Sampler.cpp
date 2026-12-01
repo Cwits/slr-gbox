@@ -33,8 +33,8 @@ namespace slr {
 Sampler::Sampler(const ClipContainer * initContainer, const ID forcedId) 
     : AudioUnit(initContainer, forcedId),
     _bufferManager(nullptr),
-    _preMix(nullptr),
-    _mix(nullptr),
+    // _preMix(nullptr),
+    // _mix(nullptr),
     _file(nullptr),
     _activeVoiceCount(0),
     _mode(SamplerMode::Classic),
@@ -59,8 +59,8 @@ Sampler::~Sampler() {
 
 bool Sampler::create(BufferManager *man) {
     AudioUnit::create(man);
-    _preMix = man->acquireAudioRegular();
-    _mix = man->acquireAudioRegular();
+    // _preMix = man->acquireAudioRegular();
+    // _mix = man->acquireAudioRegular();
 
     _bufferManager = man;
     return true;
@@ -68,8 +68,8 @@ bool Sampler::create(BufferManager *man) {
 
 bool Sampler::destroy(BufferManager *man) {
     
-    man->releaseAudioRegular(_preMix);
-    man->releaseAudioRegular(_mix);
+    // man->releaseAudioRegular(_preMix);
+    // man->releaseAudioRegular(_mix);
     AudioUnit::destroy(man);
     return true;
 }
@@ -78,10 +78,10 @@ frame_t Sampler::process(const AudioContext &ctx,  const Dependencies &inputs) c
     if(_mute) {
         if(_buffersClear) return ctx.blockSize;
 
-        clearAudioBuffer((*_preMix)[0], ctx.blockSize);
-        clearAudioBuffer((*_preMix)[1], ctx.blockSize);
-        clearAudioBuffer((*_mix)[0], ctx.blockSize);
-        clearAudioBuffer((*_mix)[1], ctx.blockSize);
+        // clearAudioBuffer((*_preMix)[0], ctx.blockSize);
+        // clearAudioBuffer((*_preMix)[1], ctx.blockSize);
+        // clearAudioBuffer((*_mix)[0], ctx.blockSize);
+        // clearAudioBuffer((*_mix)[1], ctx.blockSize);
         clearAudioBuffer((*_outputs)[0], ctx.blockSize);
         clearAudioBuffer((*_outputs)[1], ctx.blockSize);
         _buffersClear = true;
@@ -90,10 +90,10 @@ frame_t Sampler::process(const AudioContext &ctx,  const Dependencies &inputs) c
     _buffersClear = false;
 
     
-    clearAudioBuffer((*_preMix)[0], ctx.blockSize);
-    clearAudioBuffer((*_preMix)[1], ctx.blockSize);
-    clearAudioBuffer((*_mix)[0], ctx.blockSize);
-    clearAudioBuffer((*_mix)[1], ctx.blockSize);
+    // clearAudioBuffer((*_preMix)[0], ctx.blockSize);
+    // clearAudioBuffer((*_preMix)[1], ctx.blockSize);
+    // clearAudioBuffer((*_mix)[0], ctx.blockSize);
+    // clearAudioBuffer((*_mix)[1], ctx.blockSize);
     clearAudioBuffer((*_outputs)[0], ctx.blockSize);
     clearAudioBuffer((*_outputs)[1], ctx.blockSize);
  
@@ -211,6 +211,8 @@ void Sampler::playbackVoices(const AudioContext &ctx) const {
         Voice &v = _voices[vv];
         if(!v.active) continue;
 
+
+        //TODO: need somehow to handle delay before start
         if(v.pitch == _rootPitch) {
             //sum
             frame_t counter = 0;
@@ -221,6 +223,9 @@ void Sampler::playbackVoices(const AudioContext &ctx) const {
                 endPosition = startPosition + ctx.blockSize;
                 v.playbackPosition += ctx.blockSize;
                 v.drawablePlayback += ctx.blockSize;
+
+                // counter = v.delayBeforePlayback;
+                // v.delayBeforePlayback -= v.delayBeforePlayback;
             } else {
                 startPosition = v.playbackPosition;
                 endPosition = (v.playbackEnd - v.playbackPosition);
@@ -254,7 +259,6 @@ void Sampler::playbackVoices(const AudioContext &ctx) const {
                 _activeVoiceCount--;
             }
             
-            // float pitchFactor = (float)v.pitch/(float)_rootPitch;
             float toRead = ctx.blockSize * v.pitchFactor;
             float diff = ctx.blockSize / toRead;
 
@@ -342,6 +346,7 @@ void Sampler::processIncomingMidi() const {
             case(MidiEventType::CC): {
                 //check learned map for some activities
             } break;
+            default: break;
         }
     }
 }

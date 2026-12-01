@@ -29,6 +29,8 @@ struct Voice {
         playbackPosition = 0;
         playbackEnd = 0;
         delayBeforePlayback = 0;
+        drawablePlayback = 0;
+        pitchFactor = 0.0f;
     }
 
     float pitchFactor;
@@ -63,8 +65,8 @@ struct Sampler : public AudioUnit {
     private:
     BufferManager * _bufferManager;
     
-    AudioBuffer * _preMix;
-    AudioBuffer * _mix;
+    // AudioBuffer * _preMix;
+    // AudioBuffer * _mix;
 
     const AudioFile * _file;
     

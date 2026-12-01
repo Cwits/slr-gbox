@@ -31,18 +31,18 @@ class AudioDriver {
     virtual bool restart() = 0;
     virtual bool changeParameters(frame_t sampleRate, frame_t bufferSize, int numInputs, int numOutputs) = 0;
 
-    const frame_t sampleRate() const { return _sampleRate; }
-    const frame_t bufferSize() const { return _bufferSize; }
+    frame_t sampleRate() const { return _sampleRate; }
+    frame_t bufferSize() const { return _bufferSize; }
     
-    const int inputCount() const { return _numInputs; }
-    const int outputCount() const { return _numOutputs; }
+    int inputCount() const { return _numInputs; }
+    int outputCount() const { return _numOutputs; }
 
     virtual frame_t inputLatency(int port) const = 0;
     virtual frame_t outputLatency(int port) const = 0;
 
-    const bool isRunning() const { return _isRunning; }
+    bool isRunning() const { return _isRunning; }
 
-    const frame_t framesPassed() const { return _framesPassed; }
+    frame_t framesPassed() const { return _framesPassed; }
 
     protected:
     AudioCallback _callback;

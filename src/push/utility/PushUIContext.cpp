@@ -26,8 +26,8 @@ bool PushUIContext::tryHandleEncoderDefault(PushLib::EncoderEvent &ev) {
 
 void PushUIContext::switchToView(PushView view) { _rootWidget->switchToView(view); }
 void PushUIContext::goToPreviousView() { _rootWidget->goToPreviousView(); }
-const PushView PushUIContext::currentView() const { return _rootWidget->currentView(); }
-const PushView PushUIContext::previousView() const { return _rootWidget->previousView(); }
+PushView PushUIContext::currentView() const { return _rootWidget->currentView(); }
+PushView PushUIContext::previousView() const { return _rootWidget->previousView(); }
 
 PushLib::Widget * PushUIContext::gridWidget() const { return _gridWidget; }
 PushLib::Widget * PushUIContext::unitWidget() const { return _unitWidget; }

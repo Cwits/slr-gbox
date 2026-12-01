@@ -200,7 +200,7 @@ void setAudioDriver(std::string & driver) {
     _dirty = true;
 }
 
-const int getSampleRate() {
+int getSampleRate() {
     return _samplerate;
 }
 
@@ -209,7 +209,7 @@ void setSampleRate(int samplerate) {
     _dirty = true;
 }
 
-const int getBlockSize() {
+int getBlockSize() {
     return _blockSize;
 }
 
@@ -218,7 +218,7 @@ void setBlockSize(int blockSize) {
     _dirty = true;
 }
 
-const frame_t getManualLatencyCompensation() {
+frame_t getManualLatencyCompensation() {
     return _manualLatencyCompensation;
 }
 
@@ -229,7 +229,7 @@ void setManualLatencyCompensation(frame_t compensation) {
 
 
 /* Project */
-const float getBpm() {
+float getBpm() {
     return _bpm;
 }
 
@@ -238,7 +238,7 @@ void setBpm(float bpm) {
     _dirty = true;
 }
 
-const int getPpqn() {
+int getPpqn() {
     return _ppqn;
 }
 
@@ -247,7 +247,7 @@ void setPpqn(int ppqn) {
     _dirty = true;
 }
 
-const int getNumerator() {
+int getNumerator() {
     return _numerator;
 }
 
@@ -256,7 +256,7 @@ void setNumerator(int numerator) {
     _dirty = true;
 }
 
-const int getDenominator() {
+int getDenominator() {
     return _denominator;
 }
 
@@ -278,7 +278,7 @@ void setProjectsPath(std::string & path) {
 }
 
 //if set true than temporary files will be saved to current project folder
-const bool getSaveTmpToProjectFolder() {
+bool getSaveTmpToProjectFolder() {
     return _saveTmpToProjectFolder;
 }
 
@@ -309,7 +309,7 @@ void setPluginPath(const std::string & path) {
 /* UI */
 
 //for zoom=1.0f, 120.00bpm, 4/4
-const int getDefaultPixelPerBar() {
+int getDefaultPixelPerBar() {
     return _defaultPixelPerBar;
 }
 
@@ -318,7 +318,7 @@ void setDefaultPixelPerBar(const int pixel) {
     _dirty = true;
 }
 
-const slr::frame_t getFramesPerPixel() {
+slr::frame_t getFramesPerPixel() {
     return _defaultFramesPerPixel;
 }
 

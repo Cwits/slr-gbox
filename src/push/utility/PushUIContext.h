@@ -48,8 +48,8 @@ struct PushUIContext {
     void switchToView(PushView view);
     void goToPreviousView();
 
-    const PushView currentView() const; 
-    const PushView previousView() const;
+    PushView currentView() const; 
+    PushView previousView() const;
 
     PushLib::Widget * gridWidget() const;
     PushLib::Widget * unitWidget() const;

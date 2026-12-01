@@ -99,6 +99,21 @@ struct SamplerUI : public UnitUIBase {
         std::array<VoicePlayback, MAX_VOICES> _voiceLines;
         
         bool handleDrag(const GestLib::DragGesture & drag);
+
+        // struct TimelineHandles {
+        //     TimelineHandles(BaseWidget *parent);
+        //     ~TimelineHandles();
+
+        //     lv_obj_t * _rectStart;
+        //     lv_obj_t * _rectEnd;
+
+        //     lv_obj_t * _filler;
+        //     lv_obj_t * _lineStart;
+        //     lv_point_precise_t _pointsStart[2];
+
+        //     lv_obj_t * _lineEnd;
+        //     lv_point_precise_t _pointsEnd[2];
+        // };
         
         friend class SamplerUI;
     };

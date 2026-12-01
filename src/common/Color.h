@@ -12,14 +12,18 @@ struct Color {
     int b;
     int a;
 
-    Color & operator=(const Color &other) {
-        r = other.r;
-        g = other.g;
-        b = other.b;
-        a = other.a;
-        return *this;
-    }
+    Color() = default;
+    Color(const Color &other) = default;
+    Color& operator=(const Color &other) = default;
+    // Color & operator=(const Color &other) {
+    //     r = other.r;
+    //     g = other.g;
+    //     b = other.b;
+    //     a = other.a;
+    //     return *this;
+    // }
 
+    //use this for lv_color_hex();
     uint32_t argb32() const {
         return (
             (a & 0xFF) << 24 | 

@@ -40,9 +40,9 @@ struct UnitUIBase {
     void hide();
 
     void updateParameter(slr::ID parameterID, float value);
-    const slr::ID id() const;
+    slr::ID id() const;
     const slr::Color & color() const;
-    const bool canLoadFiles() const { return _canLoadFiles; }
+    bool canLoadFiles() const { return _canLoadFiles; }
 
     const slr::AudioUnitView * view() const { return _view.get(); }
     // slr::AudioUnitView * nonconstview() { return _view.get(); }

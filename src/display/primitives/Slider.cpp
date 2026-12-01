@@ -97,7 +97,7 @@ void Slider::setCap(const float value) {
     lv_obj_set_pos(_sliderCap, 200-50-20, posy);
 }
 
-const float Slider::getCap() {
+float Slider::getCap() {
     int posy = lv_obj_get_y(_sliderCap);
     float val = Math::lerp<float>(posy, maxY, minY, 0.0f, 1.5f);
     return val;

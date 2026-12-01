@@ -15,7 +15,7 @@ struct ParameterArrayView {
     ~ParameterArrayView();
 
     bool add(ParameterBaseView * base);
-    const std::size_t count() const { return _list.size(); }
+    std::size_t count() const { return _list.size(); }
 
     ParameterBaseView * operator[](ID id);
     const ParameterBaseView * operator[](ID id) const;

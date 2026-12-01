@@ -55,30 +55,30 @@ class AudioUnit {
     void clearMidiInput() const;
     MidiBuffer * midiOutputs() { return _midiOutput; }
 
-    const bool isMidiThru() const { return _midiThru; }
+    bool isMidiThru() const { return _midiThru; }
     inline void setMidiThru(bool state) { _midiThru = state; }
     
-    const bool isOmniHwInput() const { return _omniHwInput; }
+    bool isOmniHwInput() const { return _omniHwInput; }
     inline void setOmniHw(bool state) { _omniHwInput = state; }
     
     //void injectControl(...);
 
-    const ID id() const { return _uniqueId; }
+    ID id() const { return _uniqueId; }
     
     // const AudioUnitType type() const { return _type; }
     // const bool solo() const { return _solo; }
 
     void setMute(bool mute) { _mute = mute; }
-    const bool mute() const { return _mute; }
-    const ID muteId() const { return _mute.id(); }
+    bool mute() const { return _mute; }
+    ID muteId() const { return _mute.id(); }
     
     void setVolume(float volume) { _volume = volume; }
-    const float volume() const { return _volume; }
-    const ID volumeId() const { return _volume.id(); }
+    float volume() const { return _volume; }
+    ID volumeId() const { return _volume.id(); }
 
     void setPan(float pan) { _pan = pan; }
-    const float pan() const { return _pan; }
-    const ID panId() const { return _pan.id(); }
+    float pan() const { return _pan; }
+    ID panId() const { return _pan.id(); }
 
     float getParameterRaw(ID parameterId) const {
         return _flatParameterList[parameterId]->value();

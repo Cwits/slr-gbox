@@ -33,24 +33,24 @@ class AudioUnitView : public Common::VersionAtomic {
     const std::string & name() const { return _name; }
     void setName(const std::string &name) { _name = name; incrementVersion(); }
 
-    const bool mute() const { return *_mute; }
-    const ID muteId() const { return _mute->id(); }
-    const float volume() const { return *_volume; }
-    const ID volumeId() const { return _volume->id(); }
-    const float pan() const { return *_pan; }
-    const ID panId() const { return _pan->id(); }
+    bool mute() const { return *_mute; }
+    ID muteId() const { return _mute->id(); }
+    float volume() const { return *_volume; }
+    ID volumeId() const { return _volume->id(); }
+    float pan() const { return *_pan; }
+    ID panId() const { return _pan->id(); }
 
     // void setMute(bool mute);
     // void setVolume(float volume);
     // void setPan(float pan);
     
-    const ID id() const { return _uniqueId; }
+    ID id() const { return _uniqueId; }
     
     const Color & color() const { return _uniqueColor; }
     void color(Color clr) { _uniqueColor = clr; incrementVersion(); }
 
-    const bool isMidiThru() const { return _midiThru; }
-    const bool isOmniHwInput() const { return _omniHwInput; }
+    bool isMidiThru() const { return _midiThru; }
+    bool isOmniHwInput() const { return _omniHwInput; }
 
     void setMidiThru(bool state) { _midiThru = state; incrementVersion(); }
     void setOmniHw(bool state) { _omniHwInput = state; incrementVersion(); }

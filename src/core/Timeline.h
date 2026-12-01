@@ -20,32 +20,32 @@ class Timeline {
     int timeToBars();
     int barsToTime();
     
-    const bool playing() const { return (_state == RollState::Play) ? true : false; }
-    const bool paused() const { return _state == RollState::Pause ? true : false; }
-    const bool stopped() const { return _state == RollState::Stop ? true : false; }
-    const bool recording() const { return _isRecording; }
-    const bool looping() const { return _isLoop ? true : false; }
-    const RollState state() const { return _state; }
+    bool playing() const { return (_state == RollState::Play) ? true : false; }
+    bool paused() const { return _state == RollState::Pause ? true : false; }
+    bool stopped() const { return _state == RollState::Stop ? true : false; }
+    bool recording() const { return _isRecording; }
+    bool looping() const { return _isLoop ? true : false; }
+    RollState state() const { return _state; }
 
-    const frame_t elapsed(frame_t &framesPassed) const;
+    frame_t elapsed(frame_t &framesPassed) const;
     frame_t lastElapsed() const { return _lastElapsed; }
-    const frame_t loopStartFrame() const { return _loopStartFrame; }
-    const frame_t loopEndFrame() const { return _loopEndFrame; }
+    frame_t loopStartFrame() const { return _loopStartFrame; }
+    frame_t loopEndFrame() const { return _loopEndFrame; }
     
-    const float bpm() const { return _bpm; }
+    float bpm() const { return _bpm; }
 
-    const int ppqn() const { return _ppqn; }
+    int ppqn() const { return _ppqn; }
 
-    const BarSize getBarSize() const { return _size; }
+    BarSize getBarSize() const { return _size; }
     
-    const int sampleRate() const { return _sampleRate; }
-    const int blockSize() const { return _blockSize; }
-    const uint32_t framesPerQuater() const { return calcFramesPerQuater(); }
+    int sampleRate() const { return _sampleRate; }
+    int blockSize() const { return _blockSize; }
+    uint32_t framesPerQuater() const { return calcFramesPerQuater(); }
 
-    const uint32_t framesPerBeat() const { return calcFramesPerBeat(); }
-    const uint32_t framesPerBar() const { return calcFramesPerBar(); }
-    const frame_t framesInStep(StepDuration dur) const;
-    const double framesInStepFraction(StepDuration dur) const;
+    uint32_t framesPerBeat() const { return calcFramesPerBeat(); }
+    uint32_t framesPerBar() const { return calcFramesPerBar(); }
+    frame_t framesInStep(StepDuration dur) const;
+    double framesInStepFraction(StepDuration dur) const;
     // const frame_t framesInStep(int dur) const;
     
     void setBpm(float newBpm);
@@ -89,7 +89,7 @@ class Timeline {
     void stop();
     void resumePlay(); //use after pause
     
-    const double framesInStepDiv(StepDuration &dur) const;
+    double framesInStepDiv(StepDuration &dur) const;
 };
 
 }

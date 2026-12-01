@@ -55,6 +55,7 @@ frame_t SimpleOsc::process(const AudioContext &ctx, const Dependencies &inputs) 
                 if(_activeVoices > 0)
                     _activeVoices--;
             } break;
+            default: break;
         }
         }
     }

@@ -31,7 +31,7 @@ bool SimpleOscPushUI::create(PushUIContext * ctx) {
     return true;
 }
 
-bool SimpleOscPushUI::destroy(PushUIContext * ctx) {
+bool SimpleOscPushUI::destroy(PushUIContext */*ctx*/) {
     _gridUI.reset();
     _unitUI.reset();
     return true;

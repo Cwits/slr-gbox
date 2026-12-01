@@ -27,11 +27,11 @@ class File {
 
     virtual frame_t frames() const = 0;
 
-    const FileType type() const { return _type; }
-    const bool isAudio() const { return _type == FileType::Audio ? true : false; }
-    const bool isMidi() const { return _type == FileType::Midi ? true : false; }
-    const bool isAudioPeak() const { return _type == FileType::AudioPeak ? true : false; }
-    const ID id() const { return _uniqueId; }
+    FileType type() const { return _type; }
+    bool isAudio() const { return _type == FileType::Audio ? true : false; }
+    bool isMidi() const { return _type == FileType::Midi ? true : false; }
+    bool isAudioPeak() const { return _type == FileType::AudioPeak ? true : false; }
+    ID id() const { return _uniqueId; }
 
     void setName(std::string & name) { _name = name; } 
     const std::string & name() const { return _name; }
@@ -41,12 +41,12 @@ class File {
     //path is full(contains name as well)
     const std::string & path() const { return _path; }
 
-    const bool dirty() const { return _dirty; }
+    bool dirty() const { return _dirty; }
     void markDirty() { _dirty = true; }
 
     //e.g. when you need to manipulate audio buffer of file
     //you set it offline, manipulate by file worker and than set back online, or not???
-    const bool offline() const { return _offline; }
+    bool offline() const { return _offline; }
     void setOffline() { _offline = true; }
     void setOnline() { _offline = false; }
 

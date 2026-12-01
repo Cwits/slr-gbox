@@ -30,7 +30,7 @@ struct MidiPort {
     MidiSubdevice * _ownerSubdev;
     std::string _path;
     
-    const ID id() const { return _uniqueId; }
+    ID id() const { return _uniqueId; }
     bool isOpened() const { return _isOpened; }
     bool inputOpened() const { return _inputOpened; }
     bool outputOpened() const { return _outputOpened; }

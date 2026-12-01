@@ -38,34 +38,34 @@ bool dirty();
 const std::string & getAudioDriver();
 void setAudioDriver(std::string & driver);
 
-const int getSampleRate();
+int getSampleRate();
 void setSampleRate(int samplerate);
 
-const int getBlockSize();
+int getBlockSize();
 void setBlockSize(int blockSize);
 
-const frame_t getManualLatencyCompensation();
+frame_t getManualLatencyCompensation();
 void setManualLatencyCompensation(frame_t compensation);
 
 
 /* Project */
-const float getBpm();
+float getBpm();
 void setBpm(float bpm);
 
-const int getPpqn();
+int getPpqn();
 void setPpqn(int ppqn);
 
-const int getNumerator();
+int getNumerator();
 void setNumerator(int numerator);
 
-const int getDenominator();
+int getDenominator();
 void setDenominator(int denominator);
 
 /* System */
 const std::string & getProjectsPath();
 void setProjectsPath(std::string & path);
 
-const bool getSaveTmpToProjectFolder();
+bool getSaveTmpToProjectFolder();
 void setSaveTmpToProjectFolder(bool save);
 
 const std::string & getTmpRecordPath();
@@ -75,10 +75,10 @@ const std::string & getPluginPath();
 void setPluginPath(std::string & path);
 
 /* UI */
-const int getDefaultPixelPerBar();
+int getDefaultPixelPerBar();
 void setDefaultPixelPerBar(int pixel);
 
-const slr::frame_t getFramesPerPixel();
+slr::frame_t getFramesPerPixel();
 void setFramesPerPixel(const slr::frame_t frames); 
 
 

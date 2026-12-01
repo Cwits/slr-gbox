@@ -97,7 +97,7 @@ void Timeline::stop() {
     _state = RollState::Stop;
 }
 
-const frame_t Timeline::elapsed(frame_t &framesPassed) const {
+frame_t Timeline::elapsed(frame_t &framesPassed) const {
     frame_t ret = 0;
     if(_state == RollState::Play) {
         if(_resumed) {
@@ -143,18 +143,18 @@ void Timeline::setBarSize(BarSize size) {
     _size = size; 
 }
 
-const frame_t Timeline::framesInStep(StepDuration dur) const {
+frame_t Timeline::framesInStep(StepDuration dur) const {
     double div = framesInStepDiv(dur);
     return framesPerQuater() * div;
 }
 
-const double Timeline::framesInStepFraction(StepDuration dur) const {
+double Timeline::framesInStepFraction(StepDuration dur) const {
     double div = framesInStepDiv(dur);
     double res = framesPerQuater() * div;
     return res - static_cast<unsigned long>(res);
 }
 
-const double Timeline::framesInStepDiv(StepDuration &dur) const {
+double Timeline::framesInStepDiv(StepDuration &dur) const {
     double div;
     switch(dur) {
         case(StepDuration::dWhole):         div = 4.0;             break;

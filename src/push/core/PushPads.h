@@ -31,7 +31,7 @@ struct PushPads {
     // void setSensitivity(unsigned char pad, PadSensitivity sens);
 
     void update();
-    const bool needUpdate() const { return _needUpdate; }
+    bool needUpdate() const { return _needUpdate; }
     void updated() { _needUpdate = false; }
     void updateRequest() { _needUpdate = true; }
 

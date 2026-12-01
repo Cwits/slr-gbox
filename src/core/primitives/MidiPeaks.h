@@ -17,14 +17,17 @@ struct Note {
     int note;
     int channel;
 
-    Note& operator=(const Note &rhs) {
-        ppqnStart = rhs.ppqnStart;
-        ppqnEnd = rhs.ppqnEnd;
-        velocity = rhs.velocity;
-        note = rhs.note;
-        channel = rhs.channel;
-        return *this;
-    }
+    Note() = default;
+    Note(const Note&) = default;
+    Note& operator=(const Note&) = default;
+    // Note& operator=(const Note &rhs) {
+    //     ppqnStart = rhs.ppqnStart;
+    //     ppqnEnd = rhs.ppqnEnd;
+    //     velocity = rhs.velocity;
+    //     note = rhs.note;
+    //     channel = rhs.channel;
+    //     return *this;
+    // }
 };
 
 struct CC {

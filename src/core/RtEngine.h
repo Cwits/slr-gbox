@@ -35,14 +35,14 @@ class RtEngine {
     bool start(std::function<void(frame_t)> anchorLambda);
     bool stop();
 
-    const RtState getState() const { return _state; } 
+    RtState getState() const { return _state; } 
     
     void SwapRenderPlan(const RenderPlan * plan);
 
     void addTask(RtTask * task);
 
-    const int blockSize() const;
-    const int channels() const;
+    int blockSize() const;
+    int channels() const;
 
     AudioDriver * driver() const { return _driver.get(); }
 

@@ -39,8 +39,8 @@ struct RootWidget : public PushLib::Widget {
 
     void switchToView(PushView view);
     void goToPreviousView();
-    const PushView previousView() const;
-    const PushView currentView() const;
+    PushView previousView() const;
+    PushView currentView() const;
 
     bool handleDefaultButton(PushLib::ButtonEvent &ev);
     bool handleDefaultEncoder(PushLib::EncoderEvent &ev);

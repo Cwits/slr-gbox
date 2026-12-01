@@ -202,11 +202,11 @@ void RootWidget::goToPreviousView() {
     switchToView(_previousView);
 }
 
-const PushView RootWidget::previousView() const {
+PushView RootWidget::previousView() const {
     return _previousView;
 }
 
-const PushView RootWidget::currentView() const {
+PushView RootWidget::currentView() const {
     return _currentView;
 }
 

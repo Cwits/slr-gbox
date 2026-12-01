@@ -17,7 +17,7 @@ struct Slider : public BaseWidget {
 
     void onChangeCallback(std::function<void(const float)> onChange);
     void setCap(const float value);
-    const float getCap();
+    float getCap();
 
     private:
     lv_obj_t * _lblMax;

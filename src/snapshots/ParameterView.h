@@ -19,7 +19,7 @@ class ParameterBaseView {
     ParameterBaseView(const ParameterBase * base);
     virtual ~ParameterBaseView() = default;
 
-    virtual const float value() const = 0;
+    virtual float value() const = 0;
     virtual void setValue(float newValue) = 0;
 
     ID id() const;
@@ -38,7 +38,7 @@ struct ParameterFloatView : public ParameterBaseView {
     ~ParameterFloatView();
 
     operator float() const { return _value; }
-    const float value() const override { return _value; }
+    float value() const override { return _value; }
     
     ParameterFloatView& operator=(float value) { set(value); return *this; }
     void setValue(float value) override { set(value); }
@@ -55,7 +55,7 @@ class ParameterIntView : public ParameterBaseView {
     ~ParameterIntView();
 
     operator int() const { return std::round(_value); }
-    const float value() const override { return _value; }
+    float value() const override { return _value; }
 
     ParameterIntView& operator=(int value) { set(value); return *this; }
     void setValue(float value) override { set(value); }
@@ -70,7 +70,7 @@ struct ParameterFrameView : public ParameterBaseView {
     ~ParameterFrameView();
 
     operator frame_t() const { return _value; }
-    const float value() const override { return normalize(_value); }
+    float value() const override { return normalize(_value); }
 
     ParameterFrameView& operator=(frame_t f) { set(f); return *this; }
     void setValue(float value) override { set(static_cast<frame_t>(value)); } //??
@@ -88,7 +88,7 @@ class ParameterBoolView : public ParameterBaseView {
     ~ParameterBoolView();
 
     operator bool() const { return _value >= 0.5; }
-    const float value() const override { return _value; }
+    float value() const override { return _value; }
 
     ParameterBoolView& operator=(bool value) { set(value); return *this; }
     void setValue(float value) { set(value); }

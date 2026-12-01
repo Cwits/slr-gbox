@@ -14,7 +14,7 @@ struct ParameterArray {
     ~ParameterArray();
 
     bool add(ParameterBase * base);
-    const std::size_t count() const { return _list.size(); }
+    std::size_t count() const { return _list.size(); }
 
     ParameterBase * operator[](ID id);
     const ParameterBase * operator[](ID id) const;
