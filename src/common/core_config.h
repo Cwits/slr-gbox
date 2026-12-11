@@ -12,7 +12,7 @@ namespace slr {
 #define STEP_SEQUENCER_TRACE 0
 
 #define USE_PUSH 1
-#define USE_FAKE_PUSH 0
+#define USE_FAKE_PUSH 1
 
 /* Audio Buffer Manager */
 #define DEFAULT_BUFFER_COUNT 1024

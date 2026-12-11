@@ -21,10 +21,10 @@ struct ClipContentView {
     bool isAudio() const { return type == ClipContentType::Audio; }
     
     union {
-        const AudioPeaks * audio;
+        const AudioPeaks * audio = nullptr;
         const MidiPeaks * midi;
     };
-    ID fileId;
+    ID fileId = 0;
 };
 
 struct ClipItemView {

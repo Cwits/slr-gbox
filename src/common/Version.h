@@ -19,8 +19,8 @@ struct Version {
         }
     }
     
-    protected:
     void incrementVersion() { _version++; }
+    protected:
 
     private:
     uint64_t _version = 0;
@@ -29,8 +29,8 @@ struct Version {
 struct VersionAtomic {
     uint64_t version() const { return _version.load(std::memory_order_acquire); }
 
-    protected:
     void incrementVersion() { _version.fetch_add(1, std::memory_order_release); }
+    protected:
     
     private:
     std::atomic<uint64_t> _version = 1;

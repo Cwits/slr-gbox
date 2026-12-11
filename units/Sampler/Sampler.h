@@ -51,6 +51,7 @@ struct Sampler : public AudioUnit {
     void stopRecording() override;
 
     // const AudioBuffer * outputs() const { return _postFX; }
+    int rootPitch() const { return _rootPitch; }
 
     const std::array<Voice, MAX_VOICES> & voices() const { return _voices; }
     
@@ -59,6 +60,15 @@ struct Sampler : public AudioUnit {
 
     SamplerMode mode() const { return _mode; }
     void mode(SamplerMode m) { _mode = m; }
+
+    void clearSlices();
+    const SliceArray& slices() const { return _slices; }
+    SlicerSettings slicerSettings() const { return _lastSettings; }
+
+    void setSlices(SlicerSettings &settings, SliceArray &slices) {
+        _lastSettings = std::move(settings);
+        _slices = std::move(slices);
+    }
 
     void clearAllVoices() const;
 
@@ -79,6 +89,10 @@ struct Sampler : public AudioUnit {
 
     bool _adsrEnabled; //apply to slices as well
     SamplerMode _mode;
+    
+    SliceArray _slices;
+    SlicerSettings _lastSettings;
+
     
     ParameterInt _rootPitch;
     ParameterInt _maxVoices;

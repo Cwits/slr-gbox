@@ -22,8 +22,8 @@
 #include "push/pushThread.h"
 
     #if (USE_FAKE_PUSH == 1)
-    std::unique_ptr<MidiDevice> _pdev;
-    std::unique_ptr<MidiPort> pushPort;
+    std::unique_ptr<slr::MidiDevice> _pdev;
+    std::unique_ptr<slr::MidiPort> pushPort;
     #endif
 
 #endif
@@ -103,8 +103,8 @@ MidiController::MidiController(std::atomic<bool> &shutdown) {
     MidiSubdevice psdev;
     psdev._hasInput = true;
     psdev._hasOutput = true;
-    psdev._inputName = "AFake";
-    psdev._outputName = "AFake out";
+    psdev._inputName = "Push Fake In";
+    psdev._outputName = "Push Fake out";
     psdev._path = "";
     
     _pdev.reset();
@@ -114,14 +114,50 @@ MidiController::MidiController(std::atomic<bool> &shutdown) {
     _pdev->_online = true;
     _pdev->_ports.push_back(psdev);
 
+    MidiDevice *pdev = _pdev.get();
+    // _deviceList.push_back(std::move(_pdev));
+
     pushPort.reset();
     pushPort = std::make_unique<MidiPort>();
     MidiPort *aport = pushPort.get();
     aport->_controller = this;
-    aport->_ownerDev = _pdev.get();
-    aport->_ownerSubdev = &_pdev->_ports.at(0);
+    aport->_ownerDev = pdev;
+    aport->_ownerSubdev = &pdev->_ports.at(0);
     aport->_path = "";
+    aport->_isOpened = true;
+    aport->_inputOpened = true;
+    aport->_outputOpened = true;
     _activePorts.push_back(std::move(pushPort));
+
+    {
+        const std::vector<RtMidiBuffer> *midiLocalBuffers = engine->midiLocalBuffers();
+        const std::vector<RtMidiQueue> *midiInMap = engine->midiInMap();
+        const std::vector<RtMidiOutput> *midiOutMap = engine->midiOutMap();
+
+        std::vector<RtMidiBuffer> *local = new std::vector<RtMidiBuffer>(*midiLocalBuffers);
+        std::vector<RtMidiQueue> *inMap = new std::vector<RtMidiQueue>(*midiInMap);
+        std::vector<RtMidiOutput> *outMap = new std::vector<RtMidiOutput>(*midiOutMap); 
+
+        RtMidiQueue inq;
+        inq.id = aport->id();
+        inq.queue = aport->inQueue();
+        inMap->push_back(inq);
+
+        RtMidiOutput outq(aport, aport->id());
+        outMap->push_back(outq);
+
+        RtMidiBuffer locq;
+        locq.id = aport->id();
+        locq.buffer = aport->rtLocalBuffer();
+        local->push_back(locq);
+
+        aport->portsAddedToRt();
+
+        //TODO: ugh, this is bad lol :D
+        engine->setMidiLocal(local);
+        engine->setMidiIn(inMap);
+        engine->setMidiOut(outMap);
+    }
                 
     PushThread::start(aport);
 #endif            

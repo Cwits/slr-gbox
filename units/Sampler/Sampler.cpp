@@ -38,6 +38,7 @@ Sampler::Sampler(const ClipContainer * initContainer, const ID forcedId)
     _file(nullptr),
     _activeVoiceCount(0),
     _mode(SamplerMode::Classic),
+    _lastSettings(SlicerSettings{}),
     _rootPitch(ParameterInt("Root Pitch", 36, 0, 127, 1)),
     _maxVoices(ParameterInt("Max Voices", 8, 0, MAX_VOICES, 1)),
     _sampleStart(ParameterFrame("Start", 0, 0, ParameterFrame::typemax(), 1)),
@@ -310,6 +311,12 @@ void Sampler::clearAllVoices() const {
     });
 }
 
+void Sampler::clearSlices() {
+    for(auto &s : _slices) {
+        s.active = false;
+    }
+}
+
 void Sampler::processIncomingMidi() const {
     if(_midiInput->size() == 0) return;
     for(std::size_t e=0; e<_midiInput->size(); ++e) {
@@ -318,6 +325,8 @@ void Sampler::processIncomingMidi() const {
             case(MidiEventType::NoteOn): {
                 // addNote();
                 if(_mode == SamplerMode::Classic || _mode == SamplerMode::OneShot) {
+                    if(ev.note == 0) continue;
+
                     addVoice(
                         ev.velocity, 
                         ev.note,
@@ -326,21 +335,23 @@ void Sampler::processIncomingMidi() const {
                         ev.offset
                     );
                 } else {
-                    //const Slice &s = pickSlice(ev.note);
-                    /*addVoice(
+                    const Slice &s = _slices[ev.note];
+                    if(!s.active) continue;
+
+                    addVoice(
                         ev.velocity,
-                        ev.note,
-                        s.start,
-                        s.end,
+                        s.pitch,
+                        s.sliceStart,
+                        s.sliceEnd,
                         ev.offset
                     );
-                    */
                 }
             } break;
             case(MidiEventType::NoteOff): {
                 //noteOff
                 if(_mode == SamplerMode::Classic) {
-                    deleteVoice(ev.velocity, ev.note);
+                    if(ev.note != 0)
+                        deleteVoice(ev.velocity, ev.note);
                 }
             } break;
             case(MidiEventType::CC): {

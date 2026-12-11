@@ -12,7 +12,7 @@
 #include <cstring>
 
 #if (USE_FAKE_PUSH == 1)
-#include "push/PushFaker.h"
+#include "push/core/PushFaker.h"
 extern PushLib::PushFaker _faker;
 #endif
 

@@ -64,6 +64,8 @@ struct SamplerUI : public UnitUIBase {
 
         void pollUIUpdate() override;
         
+        void markRedraw() { _redraw = true; }
+
         private:
         SamplerUI * _parentUI;
 
@@ -79,9 +81,21 @@ struct SamplerUI : public UnitUIBase {
         std::unique_ptr<Label> _lblModeStatic;
         std::unique_ptr<DropDown> _ddMode;
 
+        std::unique_ptr<Label> _lblThreshold;
+        std::unique_ptr<Button> _btnSlice;
+
+        struct SliceLine {
+            bool active = false;
+            lv_obj_t *line = nullptr;
+            lv_point_precise_t points[2];
+        };
+        
+        std::array<SliceLine, MAX_SLICES> _sliceLines;
+        Common::Version _sliceVersion;
+
+        bool _redraw = true;
         lv_timer_t * _updateTimer;
 
-        bool _lastAssetState;
         std::unique_ptr<Label> _lblAsset;
 
         double _horizontalZoom;

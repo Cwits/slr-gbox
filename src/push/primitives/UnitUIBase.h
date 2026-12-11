@@ -59,7 +59,7 @@ struct DefaultGridUI : public PushLib::Widget {
     DefaultGridUI(PushLib::Widget *parent, UnitUIBase * parentUI);
     ~DefaultGridUI();
 
-    // void pollUIUpdate() override;
+    // void pollUIUpdate() override { PushLib::Widget::pollUIUpdate(); }
     void paint(PushLib::Painter &p) override;
 
     void up();
@@ -67,7 +67,7 @@ struct DefaultGridUI : public PushLib::Widget {
     void left();
     void right();
 
-    private:
+    protected:
     UnitUIBase * _parentUI;
     // std::vector<std::unique_ptr<FileView>> _fileUIs; //make the simplified version of waveform(as in messengers or smth)
     std::unique_ptr<Label> _label;
@@ -80,9 +80,9 @@ struct DefaultUnitUI : public PushLib::Widget {
     DefaultUnitUI(PushLib::Widget *parent, UnitUIBase * parentUI);
     ~DefaultUnitUI();
 
-    // void pollUIUpdate() override;
+    // void pollUIUpdate() override { PushLib::Widget::pollUIUpdate(); }
 
-    private:
+    protected:
     UnitUIBase * _parentUI;
     
     std::unique_ptr<Label> _label;

@@ -114,6 +114,7 @@ void LoadAssetAction::exec(ControlContext &ctx) {
             }
 
             sview->update();
+            sview->incrementSliceVersion(); //because all of them was cleared
 
             setState(ActionState::Finished);
     	} break;
@@ -152,6 +153,7 @@ void LoadAssetAction::checkWaitingCondition(ControlContext &ctx) {
 
 void LoadAssetAction::LoadAssetFlat::execRT() {
     sampler->clearAllVoices();
+    sampler->clearSlices();
     sampler->asset(file);
     completed.store(true, std::memory_order_release);
 }

@@ -55,6 +55,10 @@ const slr::MidiEvent PushPads::handle(const slr::MidiEventType &type, const int 
             unsigned char velocity = data[1];
             
             const unsigned char layoutNote = lay->getNote(pad); 
+            if(layoutNote > 127) {
+                ret.type = slr::MidiEventType::InvalidType;
+                return ret;
+            }
             
             ret.type = type;
             ret.note = layoutNote;

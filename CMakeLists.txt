@@ -6,8 +6,8 @@ option(TESTING "build tests" OFF)
 
 #loguru doesn't support -fno-exceptions flag...
 set(CMAKE_BUILD_TYPE Debug)
-set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Werror=return-type -Wextra")
-set(CMAKE_CXX_FLAGS "-g -O0 -Wall -Werror=return-type -Wextra")
+set(CMAKE_CXX_FLAGS_DEBUG "-g -O0 -Wall -Werror=return-type") #-Wextra
+set(CMAKE_CXX_FLAGS "-g -O0 -Wall -Werror=return-type") 
 message("Build: ${CMAKE_BUILD_TYPE}")
 message("Flags: ${CMAKE_CXX_FLAGS}")
 

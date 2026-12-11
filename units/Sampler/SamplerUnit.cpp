@@ -15,6 +15,7 @@
 
 #include "units/Sampler/Actions/LoadAsset.h"
 #include "units/Sampler/Actions/SetMode.h"
+#include "units/Sampler/Actions/SliceAsset.h"
 
 #include <memory>
 
@@ -51,6 +52,7 @@ namespace slr {
 void registerSamplerActions(std::map<std::type_index, CreatorFn> &map) {
     map[typeid(Actions::LoadAsset)] = &createLoadAssetAction;
     map[typeid(Actions::SetMode)] = &createSetModeAction;
+    map[typeid(Actions::SliceAsset)] = &createSliceAssetAction;
 }
 
 }

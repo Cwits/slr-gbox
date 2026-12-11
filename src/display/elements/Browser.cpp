@@ -14,8 +14,11 @@
 #include "core/SettingsManager.h"
 
 #include "common/logger.h"
+#include "common/Math.h"
 
 #include <dirent.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <algorithm>
 
 namespace UI {
@@ -128,8 +131,18 @@ void Browser::parse() {
             
         }
 
+        std::string filesize;
+        if(i >= subs) {
+            //get file size
+            std::string path = _lastParsedPath + text;
+            struct stat st;
+            if (stat(path.c_str(), &st) == 0) {
+                filesize = std::to_string(static_cast<long long>(st.st_size)); //For regular files, the file size in bytes
+            }
+        }
+
         std::unique_ptr<element> el = std::make_unique<element>();
-        el->init(this, iconText, text, initY);
+        el->init(this, iconText, text, filesize, initY);
         _elements.push_back(std::move(el));
 
         initY += (_lineHeight+margin);
@@ -254,47 +267,47 @@ bool Browser::handleSwipe(const GestLib::SwipeGesture &swipe) {
         int totalHeight = static_cast<int>(size) * _lineHeight;
         if(totalHeight < (height()-FIRST_ITEM_Y)) return false;
 
+        if(Math::abs(swipe.dy) < 4) return false;
+
         // LOG_INFO("Browser Swipe");
         int mod = swipe.dy*2;
-        if(std::abs(swipe.dy) > 4) {
-            //vertical move
-            if(swipe.dy > 0) {
-                //from top to bottom -> scroll down
-                int y = _elements.at(0)->_text->getY();
-                if(y >= FIRST_ITEM_Y) return true;
-                
-                int diff = FIRST_ITEM_Y - y;
-                if(diff < mod) mod = diff;
+        if(swipe.dy > 0) {
+            //from bottom to top - want to scroll to last element
+            LOG_INFO("Up");            
+            int y = _elements.at(size-1)->_text->getY();
+            if(y <= (height()-FIRST_ITEM_Y-40)) return true;
 
-                for(std::size_t i=0; i<size; ++i) {
-                    element *el = _elements.at(i).get();
-                    Label *lb = el->_text;
+            int diff = (height()-FIRST_ITEM_Y-40) - y;
+            if(diff > mod) mod = diff;
 
-                    int cx = lb->getX();
-                    int cy = lb->getY();
-                    lb->setPos(cx, cy+mod);
-                    lv_obj_set_y(el->_icon, cy+mod);
-                }
-            } else if(swipe.dy < 0) {
-                //from bottom to top -> scroll up
-                int y = _elements.at(size-1)->_text->getY();
-                if(y <= (height()-FIRST_ITEM_Y)) return true;
+            for(std::size_t i=0; i<size; ++i) {
+                element *el = _elements.at(i).get();
+                Label *lb = el->_text;
+                int cx = lb->getX();
+                int cy = lb->getY();
+                lb->setPos(cx, cy-mod);
+                lv_obj_set_y(el->_icon, cy-mod);
+                if(el->_fileSize) el->_fileSize->setPos(el->_fileSize->getX(), cy-mod);
+            }
+        } else if(swipe.dy < 0) {
+            //from top to bottom - want to scroll to first element
+            LOG_INFO("Down");
+            int y = _elements.at(0)->_text->getY();
+            if(y >= FIRST_ITEM_Y) return true;
+            
+            int diff = FIRST_ITEM_Y - y;
+            if(diff < mod) mod = diff;
 
-                int diff = (height()-FIRST_ITEM_Y) - y;
-                if(diff > mod) mod = diff;
-
-                for(std::size_t i=0; i<size; ++i) {
-                    element *el = _elements.at(i).get();
-                    Label *lb = el->_text;
-
-                    int cx = lb->getX();
-                    int cy = lb->getY();
-                    lb->setPos(cx, cy+mod);
-                    lv_obj_set_y(el->_icon, cy+mod);
-                }
+            for(std::size_t i=0; i<size; ++i) {
+                element *el = _elements.at(i).get();
+                Label *lb = el->_text;
+                int cx = lb->getX();
+                int cy = lb->getY();
+                lb->setPos(cx, cy-mod);
+                lv_obj_set_y(el->_icon, cy-mod);
+                if(el->_fileSize) el->_fileSize->setPos(el->_fileSize->getX(), cy-mod);
             }
         }
-    
     } else if(swipe.state == GestLib::GestureState::End) {
 
     }
@@ -319,9 +332,10 @@ Label * Browser::findLabel(int x, int y) {
 Browser::element::~element() {
     lv_obj_delete(_icon); 
     delete _text;
+    if(_fileSize) delete _fileSize;
 }
 
-void Browser::element::init(Browser *parent, std::string &iconText, std::string &labelText, int ypos) {
+void Browser::element::init(Browser *parent, std::string &iconText, std::string &labelText, std::string &size, int ypos) {
     lv_obj_t * icon = lv_label_create(parent->lvhost());
     lv_label_set_text(icon, iconText.c_str());
     lv_obj_set_size(icon, _lineHeight, _lineHeight);
@@ -339,6 +353,14 @@ void Browser::element::init(Browser *parent, std::string &iconText, std::string 
     // lv_obj_set_style_anim(lb->label(), &_browserElementAnimation, 0);
     lv_obj_add_style(lb->lvhost(), &Style::browserElementStyle, 0);
         
+
+    if(!size.empty()) {
+        _fileSize = new Label(parent, size);
+        _fileSize->setPos(Layout::BROWSER_ELEMENT_TEXT_W - 100, ypos);
+        _fileSize->setSize(150, _lineHeight);
+        lv_obj_add_style(_fileSize->lvhost(), &Style::browserElementStyle, 0);
+        lv_obj_set_style_border_width(_fileSize->lvhost(), 0, 0);
+    }
 
     _icon = icon;
     _text = lb;

@@ -38,9 +38,10 @@ class Browser : public BaseWidget {
     struct element {
         element(){}
         ~element();
-        void init(Browser *parent, std::string &iconText, std::string &labelText, int ypos);
+        void init(Browser *parent, std::string &iconText, std::string &labelText, std::string &size, int ypos);
         lv_obj_t * _icon;  
         Label * _text;
+        Label * _fileSize = nullptr;
     };
     std::vector<std::unique_ptr<element>> _elements;
 

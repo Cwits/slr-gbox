@@ -8,6 +8,7 @@
 
 #include <variant>
 #include <string>
+#include <functional>
 
 namespace slr {
 
@@ -41,6 +42,25 @@ struct SetMode : public ActionBase {
 
     ID targetId;
     SamplerMode newMode;
+};
+
+struct SliceAsset : public ActionBase {
+    SliceAsset() {}
+    SliceAsset(const SliceAsset &rhs) :
+        ActionBase(rhs),
+        targetId(rhs.targetId),
+        settings(rhs.settings),
+        start(rhs.start),
+        end(rhs.end),
+        finished(std::move(rhs.finished)) {}
+
+    std::type_index actionType() const override { return typeid(SliceAsset); }
+
+    ID targetId;
+    SlicerSettings settings;
+    frame_t start;
+    frame_t end;
+    std::function<void()> finished;
 };
 
 }

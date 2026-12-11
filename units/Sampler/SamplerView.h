@@ -21,6 +21,11 @@ struct SamplerView : public AudioUnitView {
 
     const std::array<slr::Voice, MAX_VOICES> & voices() const { return _sampler->voices(); }
 
+    int sliceVersion() const { return _sliceVersion.version(); }
+    void incrementSliceVersion() { _sliceVersion.incrementVersion(); }
+    const SliceArray& slices() const { return _sampler->slices(); }
+    SlicerSettings slicerSettings() const { return _sampler->slicerSettings(); }
+
     const AudioFile * asset() const { return _fileAsset; }
 
     SamplerMode mode() const { return _mode; }
@@ -42,7 +47,8 @@ struct SamplerView : public AudioUnitView {
     private:
     const Sampler * _sampler;
     const AudioFile * _fileAsset; 
-
+    
+    Common::VersionAtomic _sliceVersion;
 };
 
 

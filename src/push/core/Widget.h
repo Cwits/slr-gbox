@@ -86,6 +86,8 @@ struct Widget {
 
     virtual std::vector<PushLib::ButtonColor> buttonsColors() { return std::vector<PushLib::ButtonColor>(); }
 
+    virtual void pollUIUpdate() { for(auto &c : _childrens) { if(c->visible()) c->pollUIUpdate(); } }
+
     protected:
     Widget * _parent;
     std::vector<Widget*> _childrens;

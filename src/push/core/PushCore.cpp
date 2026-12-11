@@ -21,7 +21,7 @@
 #include <vector>
 
 #if (USE_FAKE_PUSH == 1)
-#include "push/PushFaker.h"
+#include "push/core/PushFaker.h"
 PushLib::PushFaker _faker;
 #endif
 
@@ -83,6 +83,7 @@ void PushCore::tick(int dt) {
         _pads.update();
     }
     
+    _rootWidget->pollUIUpdate();
     bool needRedraw = _rootWidget->hasAnythingDirty(); 
 
     if(needRedraw || _manualRedraw) {
