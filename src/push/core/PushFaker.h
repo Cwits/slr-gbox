@@ -34,7 +34,7 @@ struct PushFaker {
     void init();
     void deinit();
 
-    void sendCmd(const FakerCmd cmd, const unsigned char * data, uint32_t dataSize);
+    bool sendCmd(const FakerCmd cmd, const unsigned char * data, uint32_t dataSize);
     
     std::function<void(const unsigned char)> realTimeHandle;
     std::function<void(const unsigned char *, const int &)> sysexHandle;
@@ -45,7 +45,7 @@ struct PushFaker {
     sockaddr_in _addr;
     bool _connected;
     
-    void sendData(const unsigned char * data, int size);
+    bool sendData(const unsigned char * data, int size);
 
     std::thread _rxThread;
     std::atomic<bool> _rxRunning;

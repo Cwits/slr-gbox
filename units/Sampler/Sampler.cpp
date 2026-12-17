@@ -7,6 +7,7 @@
 
 #include "core/primitives/AudioFile.h"
 #include "core/primitives/MidiEvent.h"
+#include "core/RenderPlan.h"
 
 #include "core/utility/basicAudioManipulation.h"
 #include "core/utility/basicMidiManipulation.h"
@@ -110,6 +111,26 @@ frame_t Sampler::process(const AudioContext &ctx,  const Dependencies &inputs) c
 
     processIncomingMidi();
 
+    // if(_recording) {
+    //     //
+    //     for(uint32_t i=0; i<inputs.audioDepsCnt; ++i) {
+    //         const AudioDependencie &adep = inputs.audio[i];
+
+    //         const AudioBuffer *src = adep.external ? ctx.mainInputs : adep.buffer;
+
+    //         for(int ch=0; ch<32; ++ch) {
+    //             if(adep.channelMap[ch] == -1) continue;
+
+    //             for(frame_t f=0; f<ctx.blockSize; ++f) {
+    //                 (*_recBuffer)[ch][f] += (*src)[adep.channelMap[ch]][f];
+    //             }
+    //         }
+    //     }
+
+    //     //writeData(_recInternal, false);
+    //     //writeData(_recExternal, true);
+    //     //incrementCounter()
+    // }
 
     playbackVoices(ctx);
    
@@ -150,6 +171,8 @@ void Sampler::asset(const AudioFile * file) {
 }
 
 void Sampler::addVoice(uint8_t velocity, uint8_t pitch, frame_t playbackStart, frame_t playbackEnd, frame_t delayBeforePlayback) const {
+    if(!_file) return;
+    if(_recording) return;
     if(_activeVoiceCount >= _maxVoices) {
         return;
     }

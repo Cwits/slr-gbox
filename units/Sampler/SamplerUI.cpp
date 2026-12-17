@@ -108,6 +108,29 @@ SamplerUI::SamplerUnitUI::SamplerUnitUI(BaseWidget *parent, SamplerUI * parentUI
     
     LABEL(_lblRootPitchStatic, 10, 70, 300, 50, "Root Pitch");
     LABEL(_lblRootPitch, 300, 70, 300, 50, std::to_string(DEFAULT_ROOT_PITCH));
+    _lblRootPitch->tapCallback([this](auto &) -> bool {
+        _parentUI->_uictx->_popManager->enableKeyboard(
+            _lblRootPitch->text(),
+            [this](const std::string &text) {
+                int res = static_cast<int>(UIUtility::stringToBpm(text));
+
+                if(res < 0 || res > 127) {
+                    LOG_FAIL("Pitch can't exceed [0, 127] range");
+                    return;
+                }
+
+                std::shared_ptr<const slr::SamplerView> s = this->_parentUI->_sampler.lock();
+                auto act = std::make_unique<slr::Actions::SetParameter>();
+                act->targetId = s->id();
+                act->parameterId = s->_rootPitch->id();
+                act->value = res;
+                slr::EmitAction(std::move(act));
+
+                LOG_WARN("Pitch in slicer mode works in opposite direction");
+            }
+        );
+        return true;
+    });
     LABEL(_lblMaxVoicesStatic, 10, 140, 300, 50, "Voice Count");
     LABEL(_lblMaxVoices, 300, 140, 300, 50, std::to_string(DEFAULT_VOICES));
     LABEL(_lblSampleStartStatic, 10, 210, 300, 50, "Sample Start");
@@ -144,7 +167,7 @@ SamplerUI::SamplerUnitUI::SamplerUnitUI(BaseWidget *parent, SamplerUI * parentUI
     });
 
     _btnSlice = std::make_unique<Button>(this, "Slice");
-    _btnSlice->setPos(1700, 100);
+    _btnSlice->setPos(500, 170);
     _btnSlice->tapCallback([this](const GestLib::TapGesture &) -> bool {
         const std::shared_ptr<const slr::SamplerView> sampler = _parentUI->_sampler.lock();
         auto act = std::make_unique<slr::Actions::SliceAsset>();
@@ -162,7 +185,8 @@ SamplerUI::SamplerUnitUI::SamplerUnitUI(BaseWidget *parent, SamplerUI * parentUI
         return true;
     });
 
-    LABEL(_lblThreshold, 1700, 240, 200, 40, "0.3");
+    LABEL(_lblThresholdStatic, 500, 280, 200, 40, "Threshold:")
+    LABEL(_lblThreshold, 700, 280, 200, 40, "0.3");
     _lblThreshold->tapCallback([this](const GestLib::TapGesture &) -> bool {
         _parentUI->_uictx->_popManager->enableKeyboard(
             this->_lblThreshold->text(),
@@ -185,7 +209,22 @@ SamplerUI::SamplerUnitUI::SamplerUnitUI(BaseWidget *parent, SamplerUI * parentUI
         );
         return true;
     });
-    // _btnSlice->hide();
+
+    
+    // LABEL(_lblRecord, 1500, 80, 100, 40, "Record");
+    // _btnRecord = std::make_unique<Button>(this, "Start");
+    // _btnRecord->setPos(1500, 130);
+    // _btnRecord->tapCallback([this](auto &) -> bool {
+    //     const std::shared_ptr<const slr::SamplerView> sv = this->_parentUI->_sampler.lock();
+    //     if(sv->recording()) {
+    //         //stop record
+    //     } else {
+    //         //start record
+
+    //     }
+    //     return true;
+    // });
+
 
     
     _horizontalZoom = 1.0f;

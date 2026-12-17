@@ -34,7 +34,7 @@ struct DoubleBuffer {
     }
 
     private:
-    bool _state;
+    bool _state = false;
     T _buffer1;
     T _buffer2;
 };

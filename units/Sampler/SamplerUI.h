@@ -81,8 +81,12 @@ struct SamplerUI : public UnitUIBase {
         std::unique_ptr<Label> _lblModeStatic;
         std::unique_ptr<DropDown> _ddMode;
 
+        std::unique_ptr<Label> _lblThresholdStatic;
         std::unique_ptr<Label> _lblThreshold;
         std::unique_ptr<Button> _btnSlice;
+
+        // std::unique_ptr<Label> _lblRecord;
+        // std::unique_ptr<Button> _btnRecord;
 
         struct SliceLine {
             bool active = false;

@@ -36,6 +36,13 @@ struct Voice {
     float pitchFactor;
 };
 
+enum class RecordState {
+    Idle,
+    Preparing,
+    Recording,
+    Finalizing
+};
+
 struct Sampler : public AudioUnit {
     Sampler(const ClipContainer * initContainer, const ID forcedId);
     ~Sampler();
@@ -57,6 +64,7 @@ struct Sampler : public AudioUnit {
     
     const AudioFile * asset() const { return _file; }
     void asset(const AudioFile * file);
+    void clearAsset() { _file = nullptr; }
 
     SamplerMode mode() const { return _mode; }
     void mode(SamplerMode m) { _mode = m; }
@@ -72,13 +80,35 @@ struct Sampler : public AudioUnit {
 
     void clearAllVoices() const;
 
+    bool canPrepareRecord() { 
+        if(_recordState == RecordState::Idle) {
+            _recordState = RecordState::Preparing;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    RecordState _recordState = RecordState::Idle;
+    bool _recording = false;
+
     private:
     BufferManager * _bufferManager;
     
     // AudioBuffer * _preMix;
     // AudioBuffer * _mix;
+    /*
+        ugh... what i want? 
+        i guess that let's limit recording to one source.
+        so, need to use route mechanism to ensure that whatever we recording will be ready to record.
+        than, do we need latency compensation in record?? i guess 1-2 blocks won't be a big deal, so no?
 
-    const AudioFile * _file;
+    */
+
+    AudioBuffer * _recBuffer;
+    AudioBuffer * _oldRecBuffer;
+
+    const AudioFile * _file = nullptr;
     
     void addVoice(uint8_t velocity, uint8_t pitch, frame_t playbackStart, frame_t playbackEnd, frame_t delayBeforePlayback) const;
     void deleteVoice(uint8_t velocity, uint8_t pitch) const;
@@ -87,13 +117,12 @@ struct Sampler : public AudioUnit {
     mutable std::array<Voice, MAX_VOICES> _voices;
     mutable uint8_t _activeVoiceCount;
 
-    bool _adsrEnabled; //apply to slices as well
+    // bool _adsrEnabled; //apply to slices as well
     SamplerMode _mode;
     
     SliceArray _slices;
     SlicerSettings _lastSettings;
 
-    
     ParameterInt _rootPitch;
     ParameterInt _maxVoices;
     ParameterFrame _sampleStart;

@@ -9,9 +9,13 @@
 #include "display/utility/DragContext.h"
 #include "display/primitives/Button.h"
 #include "display/primitives/Label.h"
+#include "display/primitives/DropDown.h"
 #include "display/utility/Macros.h"
 
 #include "core/SettingsManager.h"
+#include "core/ControlEngine.h"
+#include "core/FileWorker.h"
+#include "core/primitives/File.h"
 
 #include "common/logger.h"
 #include "common/Math.h"
@@ -40,14 +44,25 @@ Browser::Browser(BaseWidget* parent, UIContext * const uictx) :
     int posx = parent->width()-Layout::Button-Layout::Margin;
 
     BUTTONDEF(_btnRefresh, posx, Layout::Margin, LV_SYMBOL_REFRESH);
-    _btnRefresh->tapCallback([this](const GestLib::TapGesture &tap) -> bool {
-        this->parse(); return true;
+    _btnRefresh->tapCallback([this](const GestLib::TapGesture &) -> bool {
+        if(_lastParsedPath.compare("Project") == 0) {
+            parseProject();
+        } else {
+            parse();
+        }
+        return true;
     });
 
     posx -= (Layout::Button+Layout::Margin);
     BUTTONDEF(_btnDirUp, posx, Layout::Margin, LV_SYMBOL_UP);
-    _btnDirUp->tapCallback([this](const GestLib::TapGesture &tap) -> bool {
-        this->goUp(); return true;
+    _btnDirUp->tapCallback([this](const GestLib::TapGesture &) -> bool {
+        if(_ddCategory->selectedItem().compare("Project") == 0) {
+            void();
+        } else {
+            parse();
+            this->goUp(); 
+        }
+        return true;
     });
 
     _lblLastPath = std::make_unique<Label>(this, "");
@@ -56,6 +71,24 @@ Browser::Browser(BaseWidget* parent, UIContext * const uictx) :
     _lblLastPath->setFont(&DEFAULT_FONT);
 
     _lastTouched = nullptr;
+
+    _ddCategory = std::make_unique<DropDown>(this);
+    std::vector<std::string> list = { "File System", "Project" };
+    _ddCategory->setItems(list);
+    _ddCategory->setSelected(list[0]);
+
+    posx = parent->width()-((Layout::Button+Layout::Margin)*2)-100;
+    _ddCategory->setSize((Layout::Button+Layout::Margin)*2, Layout::Button);
+    _ddCategory->setPos(posx, (Layout::Margin*2) + Layout::Button);
+    _ddCategory->selectedCallback([this](std::string res) {
+        if(res.compare("File System") == 0) {
+            //show file system files
+            parse();
+        } else if(res.compare("Project") == 0) {
+            //show files from FileWorker(already loaded)
+            parseProject();
+        }
+    });
 
     touchDownCallback(std::bind(&Browser::handleTouchDown, this, std::placeholders::_1));
     touchUpCallback(std::bind(&Browser::handleTouchUp, this, std::placeholders::_1));
@@ -152,10 +185,62 @@ void Browser::parse() {
 }
 
 void Browser::goUp() {
-    std::string tmp = _lastParsedPath.substr(0, _lastParsedPath.find_last_of("/"));
-    std::string newPath = _lastParsedPath.substr(0, tmp.find_last_of("/")+1);
-    _lastParsedPath = newPath;
-    parse();
+    try {
+        std::string tmp = _lastParsedPath.substr(0, _lastParsedPath.find_last_of("/"));
+        std::string newPath = _lastParsedPath.substr(0, tmp.find_last_of("/")+1);
+        _lastParsedPath = newPath;
+        parse();
+    } catch(...) {
+        LOG_WARN("Are we parsed project files?");
+    }
+}
+
+void Browser::parseProject() {
+    _folders.clear();
+    _files.clear();
+
+    const std::vector<const slr::File*> list = slr::ControlEngine::fileWorker()->listFiles();
+    
+    _elements.clear();
+    _elements.reserve(list.size());
+
+    
+    int initY = FIRST_ITEM_Y;
+    const int margin = 10;
+    std::size_t subs = _folders.size();
+    static std::string iconText;
+    for(std::size_t i=0; i<list.size(); ++i) {
+        // std::string & text = (i >= subs ? _files.at(i-subs) : _folders.at(i));
+        const std::string &text = list[i]->name();
+        
+        iconText.clear();
+        //file
+        if(text.substr(text.size()-4, text.size()) == ".wav") {
+            iconText = std::string(LV_SYMBOL_AUDIO);
+        } else if(text.substr(text.size()-6, text.size()) == ".slrpk") {
+            iconText = std::string(LV_SYMBOL_IMAGE); 
+        } else {
+            iconText = std::string(LV_SYMBOL_FILE);
+        }
+
+        std::string filesize;
+        if(i >= subs) {
+            //get file size
+            std::string path = list[i]->path(); //_lastParsedPath + text;
+            struct stat st;
+            if (stat(path.c_str(), &st) == 0) {
+                filesize = std::to_string(static_cast<long long>(st.st_size)); //For regular files, the file size in bytes
+            }
+        }
+
+        std::unique_ptr<element> el = std::make_unique<element>();
+        el->init(this, iconText, text, filesize, initY);
+        _elements.push_back(std::move(el));
+
+        initY += (_lineHeight+margin);
+    }
+
+    _lblLastPath->setText("Project Files");
 }
 
 bool Browser::handleTouchDown(const GestLib::TouchDownEvent &down) {
@@ -225,9 +310,23 @@ bool Browser::handleDrag(const GestLib::DragGesture & drag) {
         // LOG_INFO("Found label: %s", lb->text().c_str());
 
         _dragndrop.clear();
-        _dragndrop.append(_lastParsedPath);
-        _dragndrop.append(lb->text());
-        // _dragndrop = lb->text();
+        if(_ddCategory->selectedItem().compare("Project") == 0) {
+            const std::vector<const slr::File*> list = slr::ControlEngine::fileWorker()->listFiles();
+            for(auto &f : list) {
+                if(f->name().compare(lb->text()) == 0) {
+                    _dragndrop.append(f->path());
+                }
+            }
+        } else {
+            _dragndrop.append(_lastParsedPath);
+            _dragndrop.append(lb->text());
+            // _dragndrop = lb->text();
+        }
+
+        if(_dragndrop.empty()) {
+            LOG_ERROR("path to file is empty");
+            return false;
+        }
 
         DragContext & ctx = *_uictx->dragContext();
         ctx.origin = this;
@@ -335,7 +434,7 @@ Browser::element::~element() {
     if(_fileSize) delete _fileSize;
 }
 
-void Browser::element::init(Browser *parent, std::string &iconText, std::string &labelText, std::string &size, int ypos) {
+void Browser::element::init(Browser *parent, const std::string &iconText, const std::string &labelText, std::string &size, int ypos) {
     lv_obj_t * icon = lv_label_create(parent->lvhost());
     lv_label_set_text(icon, iconText.c_str());
     lv_obj_set_size(icon, _lineHeight, _lineHeight);

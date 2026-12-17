@@ -63,6 +63,17 @@ struct SliceAsset : public ActionBase {
     std::function<void()> finished;
 };
 
+struct EnableSamplerRecord : public ActionBase {
+    EnableSamplerRecord() {}
+    EnableSamplerRecord(const EnableSamplerRecord &rhs) :
+        ActionBase(rhs),
+        targetId(rhs.targetId) {}
+
+    std::type_index actionType() const override { return typeid(EnableSamplerRecord); }
+
+    ID targetId;
+};
+
 }
 
 }

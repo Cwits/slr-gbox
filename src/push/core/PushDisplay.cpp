@@ -184,7 +184,7 @@ bool PushDisplay::sendFrame() {
     if(result != 0) return false;
 #else
     unsigned char * fbPtr = _usbFrame.get();
-    _faker.sendCmd(PushFaker::FakerCmd::DisplayFrame, fbPtr, FRAME_BUFFER_LENGTH);
+    return _faker.sendCmd(PushFaker::FakerCmd::DisplayFrame, fbPtr, FRAME_BUFFER_LENGTH);
 #endif
     
     return true;

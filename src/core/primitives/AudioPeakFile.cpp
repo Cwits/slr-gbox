@@ -137,6 +137,13 @@ bool AudioPeakFile::open(std::string &path) {
     }
 
 
+    _path = path;
+    _name = std::string(
+        path.substr(
+            path.find_last_of("/", path.size())+1,
+            path.size()-path.find_last_of("/", path.size())-1)
+        );
+        
     return true;
 }
 

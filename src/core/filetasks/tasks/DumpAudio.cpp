@@ -22,8 +22,8 @@ struct FileWorkerContext;
 namespace Tasks {
 
 void DumpAudio::exec(FileWorkerContext &ctx) {
-    assert(!file);
-    assert(!buffer);
+    assert(file);
+    assert(buffer);
 
     LOG_INFO("Trying to dump audio data to %s", file->name().c_str());
     bool res = file->dumpRecordedData(buffer);

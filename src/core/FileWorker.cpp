@@ -120,6 +120,12 @@ std::unique_ptr<File> FileWorker::removeFile(File * file, bool asTemporary) {
     return ret;
 }
 
+const std::vector<const File*> FileWorker::listFiles() const {
+    std::vector<const File*> ret;
+    for(auto &f : _fileList) ret.push_back(f.get());
+    return ret;
+}
+
 const std::vector<File*> FileWorker::listFiles(FileType type, bool temporary) const {
     const std::vector<std::unique_ptr<File>> &list = (!temporary) ? _fileList : _tmpFileList;
     std::vector<File*> ret;

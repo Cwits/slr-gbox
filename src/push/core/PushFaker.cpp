@@ -61,7 +61,7 @@ void PushFaker::deinit() {
         _rxThread.join();
 }
 
-void PushFaker::sendCmd(const FakerCmd cmd, const unsigned char * data, uint32_t dataSize) {
+bool PushFaker::sendCmd(const FakerCmd cmd, const unsigned char * data, uint32_t dataSize) {
     command c;
     c.cmd = static_cast<unsigned char>(cmd);
     c.dataSize = dataSize;
@@ -69,19 +69,20 @@ void PushFaker::sendCmd(const FakerCmd cmd, const unsigned char * data, uint32_t
     c.reserved[1] = 0xBE;
     c.reserved[2] = 0xCF;
 
-    sendData((unsigned char *)&c, sizeof(command));
-    sendData(data, dataSize);
+    if(!sendData((unsigned char *)&c, sizeof(command))) return false;
+    if(!sendData(data, dataSize)) return false;
     unsigned char end[3];
     end[0] = 0xAD;
     end[1] = 0xBE;
     end[2] = 0xCF;
-    sendData((unsigned char *)&end, 3);
+    if(!sendData((unsigned char *)&end, 3)) return false;
+    return true;
 }
 
-void PushFaker::sendData(const unsigned char * data, int size) {
+bool PushFaker::sendData(const unsigned char * data, int size) {
     if(!_sock || !_connected) {
         LOG_ERROR("Sock is not inited");   
-        return;
+        return false;
     }
 
     int err = send(_sock, data, size, 0);
@@ -89,6 +90,7 @@ void PushFaker::sendData(const unsigned char * data, int size) {
         LOG_INFO("%d ret val: %d", _sock, err);
         std::cout << "sendto failed: " << strerror(errno) << "\n";
     }
+    return true;
 }
 
 void PushFaker::rxLoop(PushFaker *faker) {

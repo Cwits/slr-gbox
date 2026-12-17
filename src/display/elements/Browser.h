@@ -14,6 +14,7 @@ namespace UI {
 class Button;
 class Label;
 class UIContext;
+struct DropDown;
 
 class Browser : public BaseWidget {
     public:
@@ -25,6 +26,8 @@ class Browser : public BaseWidget {
 
     void parse();
     void goUp();
+    void parseProject();
+    
     std::string _lastParsedPath;
     std::vector<std::string> _folders;
     std::vector<std::string> _files;
@@ -34,11 +37,12 @@ class Browser : public BaseWidget {
     std::unique_ptr<Button> _btnRefresh;
     std::unique_ptr<Button> _btnDirUp;
     std::unique_ptr<Label> _lblLastPath;
+    std::unique_ptr<DropDown> _ddCategory;
 
     struct element {
         element(){}
         ~element();
-        void init(Browser *parent, std::string &iconText, std::string &labelText, std::string &size, int ypos);
+        void init(Browser *parent, const std::string &iconText, const std::string &labelText, std::string &size, int ypos);
         lv_obj_t * _icon;  
         Label * _text;
         Label * _fileSize = nullptr;
