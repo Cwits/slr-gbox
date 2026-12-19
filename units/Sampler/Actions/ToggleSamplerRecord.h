@@ -21,9 +21,6 @@ struct EnableSamplerRecordAction : public ActionExecutable {
     EnableSamplerRecordAction(const ActionBase *base);
     ~EnableSamplerRecordAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::EnableSamplerRecord _action;
 
@@ -61,6 +58,9 @@ struct EnableSamplerRecordAction : public ActionExecutable {
 
     // SliceAssetFlat _flat;
     // RtTask _task;
+    
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createEnableSamplerRecordAction(const ActionBase*);

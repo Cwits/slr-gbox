@@ -20,9 +20,6 @@ struct LoadAssetAction : public ActionExecutable {
     LoadAssetAction(const ActionBase *base);
     ~LoadAssetAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::LoadAsset _action;
 
@@ -45,6 +42,10 @@ struct LoadAssetAction : public ActionExecutable {
 
     LoadAssetFlat _flat;
     RtTask _task;
+    
+    void openFile(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createLoadAssetAction(const ActionBase*);

@@ -21,9 +21,6 @@ struct SliceAssetAction : public ActionExecutable {
     SliceAssetAction(const ActionBase *base);
     ~SliceAssetAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SliceAsset _action;
 
@@ -40,6 +37,9 @@ struct SliceAssetAction : public ActionExecutable {
 
     SliceAssetFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSliceAssetAction(const ActionBase*);

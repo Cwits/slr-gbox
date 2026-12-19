@@ -17,14 +17,14 @@ struct UpdateRenderPlanAction : public ActionExecutable {
     UpdateRenderPlanAction(const ActionBase *base);
     ~UpdateRenderPlanAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::UpdateRenderPlan _action;
 
     RtTasks::SwapRenderPlan _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void waitComplete(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createUpdateRenderPlanAction(const ActionBase*);

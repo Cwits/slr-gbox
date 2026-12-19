@@ -20,9 +20,6 @@ struct ModifySequenceEventAction : public ActionExecutable {
     ModifySequenceEventAction(const ActionBase *base);
     ~ModifySequenceEventAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ModifySequenceEvent _action;
 
@@ -43,6 +40,8 @@ struct ModifySequenceEventAction : public ActionExecutable {
     ModifyEvent _flatModEvent;
     RtTask _task;
     // std::unique_ptr<Sequence> _beforeClone;
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createModifySequenceEventAction(const ActionBase*);

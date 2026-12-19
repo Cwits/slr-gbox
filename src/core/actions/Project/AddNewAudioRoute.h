@@ -19,14 +19,14 @@ struct AddNewRouteAction : public ActionExecutable, public Undoable {
     AddNewRouteAction(const ActionBase *base);
     ~AddNewRouteAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::AddNewAudioRoute _action;
 
     RtTasks::SwapRenderPlan _flat;
     RtTask _task;
+    
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createAddNewRouteAction(const ActionBase*);

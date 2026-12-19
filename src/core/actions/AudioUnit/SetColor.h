@@ -6,7 +6,6 @@
 #include "core/actions/Actions.h"
 
 #include <memory>
-#include <atomic>
 
 namespace slr {
 
@@ -16,12 +15,11 @@ struct SetColorAction : public ActionExecutable, public Undoable {
     SetColorAction(const ActionBase *base);
     ~SetColorAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SetColor _action;
     Color _oldColor;
+
+    void setColor(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSetColorAction(const ActionBase*);

@@ -24,9 +24,6 @@ struct ChangeSignatureBpmAction : public ActionExecutable, public Undoable {
     ChangeSignatureBpmAction(const ActionBase *base);
     ~ChangeSignatureBpmAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ChangeSignatureBpm _action;
     Actions::ChangeSignatureBpm _oldValues;
@@ -46,6 +43,9 @@ struct ChangeSignatureBpmAction : public ActionExecutable, public Undoable {
 
     ChangeSigBpm _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createChangeSignatureBpmAction(const ActionBase*);

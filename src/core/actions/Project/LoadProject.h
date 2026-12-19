@@ -20,8 +20,7 @@ struct LoadProjectAction : public ActionExecutable {
     LoadProjectAction(const ActionBase *base);
     ~LoadProjectAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
+    void wait(ControlContext &ctx) override;
 
     private:
     const Actions::LoadProject _action;
@@ -31,6 +30,11 @@ struct LoadProjectAction : public ActionExecutable {
     //step1 - creating modules
     int _foundUnits;
     int _unitsNotFound;
+
+    void prepareForLoading(ControlContext &ctx);
+    void restoreUnits(ControlContext &ctx);
+    void restoreClipsAndRoutes(ControlContext &ctx);
+    void updatePlan(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createLoadProjectAction(const ActionBase*);

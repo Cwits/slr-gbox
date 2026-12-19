@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2025 Cwits
 // SPDX-License-Identifier: GPL-3.0-or-later
-#include "units/Sampler/Actions/EnableSamplerRecord.h"
+#include "units/Sampler/Actions/ToggleSamplerRecord.h"
 
 #include "units/Sampler/Sampler.h"
 #include "units/Sampler/SamplerView.h"
@@ -49,13 +49,14 @@ namespace slr {
 EnableSamplerRecordAction::EnableSamplerRecordAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::EnableSamplerRecord*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 EnableSamplerRecordAction::~EnableSamplerRecordAction() {
 
 }
-
+/*
 void EnableSamplerRecordAction::exec(ControlContext &ctx) {
     assert(getState() == ActionState::Executing);
 
@@ -178,6 +179,14 @@ void EnableSamplerRecordAction::checkWaitingCondition(ControlContext &ctx) {
         } break;
         default: assert(false && "Unreachable"); break;
     }
+}
+*/
+void EnableSamplerRecordAction::prepareRt(ControlContext &ctx) {
+    LOG_WARN("Not implemented yet");
+    abort();
+}
+void EnableSamplerRecordAction::updateView(ControlContext &ctx) {
+
 }
 
 void EnableSamplerRecordAction::ClearAsset::execRT() {

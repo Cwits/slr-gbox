@@ -19,9 +19,6 @@ struct CutAudioAction : public ActionExecutable {
     CutAudioAction(const ActionBase *base);
     ~CutAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::CutAudio _action;
 
@@ -31,6 +28,12 @@ struct CutAudioAction : public ActionExecutable {
     
     RtTasks::SwapAudioFileData _flat;
     RtTask _task;
+
+    void copyAudio(ControlContext &ctx);
+    void deleteAudio(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeaks(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createCutAudioAction(const ActionBase*);

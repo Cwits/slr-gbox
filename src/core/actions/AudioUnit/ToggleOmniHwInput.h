@@ -18,9 +18,6 @@ struct ToggleOmniHwAction : public ActionExecutable, public Undoable {
     ToggleOmniHwAction(const ActionBase *base);
     ~ToggleOmniHwAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ToggleOmniHwInput _action;
     bool _oldState;
@@ -35,6 +32,9 @@ struct ToggleOmniHwAction : public ActionExecutable, public Undoable {
 
     ToggleOmniHw _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createToggleOmniHwAction(const ActionBase*);

@@ -20,9 +20,6 @@ struct ModifySequenceLayerAction : public ActionExecutable {
     ModifySequenceLayerAction(const ActionBase *base);
     ~ModifySequenceLayerAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ModifySequenceLayer _action;
 
@@ -43,6 +40,8 @@ struct ModifySequenceLayerAction : public ActionExecutable {
     ModifyLayer _flatModLayer;
     RtTask _task;
     // std::unique_ptr<Sequence> _beforeClone;
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createModifySequenceLayerAction(const ActionBase*);

@@ -17,11 +17,10 @@ struct RedoAction : public ActionExecutable {
     RedoAction(const ActionBase *base);
     ~RedoAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::Redo _action;
+
+    void redo(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createRedoAction(const ActionBase*);

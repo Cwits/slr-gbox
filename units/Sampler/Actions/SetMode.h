@@ -21,9 +21,6 @@ struct SetModeAction : public ActionExecutable {
     SetModeAction(const ActionBase *base);
     ~SetModeAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SetMode _action;
 
@@ -39,6 +36,9 @@ struct SetModeAction : public ActionExecutable {
 
     SetModeFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSetModeAction(const ActionBase*);

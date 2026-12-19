@@ -25,44 +25,35 @@ CreateNewUnitAction::CreateNewUnitAction(const ActionBase *base) :
 {
     _createdUnitId = 0;
     _view = nullptr;
+    
+    _tasks[0] = [this](auto &ctx) { createUnit(ctx); };
 }
 
 CreateNewUnitAction::~CreateNewUnitAction() {
 
 }
 
-void CreateNewUnitAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-    
-    if(_direction == ActionDirection::Forward) {
+void CreateNewUnitAction::createUnit(ControlContext &ctx) {
+    if(direction() == ActionDirection::Forward) {
         const UnitDescriptor *desc = UnitManagerFactory::findUnit(_action.name);
         if(!desc) {
-            LOG_ERROR("Failed to find module %s", _action.name.c_str());
-            abortAction();
+            LOG_FAIL("Failed to find module %s", _action.name.c_str());
+            abort();
             return;
         }
 
         ID nextId = ctx.project->_generator.nextUnitId(_action.forcedId ? _action.forcedId.value() : 0);
-        // if(!_action.forcedId) {
-        //     if(_createdUnitId == 0)
-        //         nextId = ctx.project->getNextUnitId();
-        //     else 
-        //         nextId = _createdUnitId;    
-        // } else {
-        //     nextId = _action.forcedId.value();
-        // }
-
         AudioUnit * au = ctx.project->createUnit(ctx.bufferManager, desc, nextId);
         if(!au) {
-            LOG_ERROR("Failed to create RT Unit %s", _action.name.c_str());
-            abortAction();
+            LOG_FAIL("Failed to create RT Unit %s", _action.name.c_str());
+            abort();
             return;
         }
 
         std::shared_ptr<AudioUnitView> view = ctx.projectView->createUnitView(ctx, desc, au);
         if(!view) {
-            LOG_ERROR("Failed to create unit view %s", _action.name.c_str());
-            abortAction();
+            LOG_FAIL("Failed to create unit view %s", _action.name.c_str());
+            abort();
             return;
         }
 
@@ -70,8 +61,6 @@ void CreateNewUnitAction::exec(ControlContext &ctx) {
         UIControls::addUnitUI(desc, view);
 
         _createdUnitId = au->id();
-
-        setState(ActionState::Finished);
     } else {
         UIControls::removeUI(_createdUnitId);
 
@@ -81,14 +70,8 @@ void CreateNewUnitAction::exec(ControlContext &ctx) {
         std::shared_ptr<AudioUnitView> uview = ctx.projectView->removeUnitView(_createdUnitId);
 
         UIControls::deleteUI(_createdUnitId); //possible dangling unit ui??
-
-
-        setState(ActionState::Finished);
     }
-}
-
-void CreateNewUnitAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createCreateNewUnitAction(const ActionBase *base) {

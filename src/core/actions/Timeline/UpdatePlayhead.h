@@ -20,9 +20,6 @@ struct UpdatePlayheadAction : public ActionExecutable {
     UpdatePlayheadAction(const ActionBase *base);
     ~UpdatePlayheadAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::UpdatePlayhead _action;
 
@@ -35,6 +32,9 @@ struct UpdatePlayheadAction : public ActionExecutable {
     };
     GetPlayhead _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createUpdatePlayheadAction(const ActionBase*);

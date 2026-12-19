@@ -20,9 +20,6 @@ struct ModifyModulationAction : public ActionExecutable, public Undoable {
     ModifyModulationAction(const ActionBase *base);
     ~ModifyModulationAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ModifyModulation _action;
 
@@ -44,6 +41,9 @@ struct ModifyModulationAction : public ActionExecutable, public Undoable {
     Actions::ModifyModulation _toRestore;
     ModifyModulation _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createModifyModulationAction(const ActionBase*);

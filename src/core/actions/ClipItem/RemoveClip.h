@@ -17,17 +17,14 @@ struct RemoveClipAction : public ActionExecutable, public Undoable {
     RemoveClipAction(const ActionBase *base);
     ~RemoveClipAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
-    // void undo(ControlContext &ctx) override;
-    // void redo(ControlContext &ctx) override;
-
     private:
     const Actions::RemoveClip _action;
 
     RtTasks::SwapContainerFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createRemoveClipAction(const ActionBase*);

@@ -19,8 +19,8 @@ struct AddNewMidiNoteAction : public ActionExecutable {
     AddNewMidiNoteAction(const ActionBase *base);
     ~AddNewMidiNoteAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
+    // void exec(ControlContext &ctx) override;
+    // void checkWaitingCondition(ControlContext &ctx) override;
 
     private:
     const Actions::AddNewMidiNote _action;
@@ -40,6 +40,11 @@ struct AddNewMidiNoteAction : public ActionExecutable {
 
     SwapMidiData _flat;
     RtTask _task;
+
+    void updateFile(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeaks(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createAddNewMidiNoteAction(const ActionBase*);

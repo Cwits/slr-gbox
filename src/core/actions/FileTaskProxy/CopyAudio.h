@@ -7,7 +7,6 @@
 #include "core/primitives/RtTask.h"
 
 #include <memory>
-#include <atomic>
 
 namespace slr {
 
@@ -17,11 +16,10 @@ struct CopyAudioAction : public ActionExecutable {
     CopyAudioAction(const ActionBase *base);
     ~CopyAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::CopyAudio _action;
+
+    void copyAudio(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createCopyAudioAction(const ActionBase*);

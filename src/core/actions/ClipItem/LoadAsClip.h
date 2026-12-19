@@ -21,14 +21,11 @@ struct LoadAsClipAction : public ActionExecutable {
     LoadAsClipAction(const ActionBase *base);
     ~LoadAsClipAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::LoadAsClip _action;
 
-    const File * _file;
-    const ClipItem * _clip;
+    const File * _file = nullptr;
+    const ClipItem * _clip = nullptr;
 
     struct FileOpened {
         FileOpened() { file = nullptr; result = false; completed.store(false); }
@@ -42,6 +39,11 @@ struct LoadAsClipAction : public ActionExecutable {
 
     RtTasks::SwapContainerFlat _flat;
     RtTask _task;
+
+    void prepareFile(ControlContext &ctx);
+    void prepareClip(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createLoadAsClipAction(const ActionBase*);

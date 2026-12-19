@@ -19,14 +19,14 @@ struct AddNewMidiRouteAction : public ActionExecutable, public Undoable {
     AddNewMidiRouteAction(const ActionBase *base);
     ~AddNewMidiRouteAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::AddNewMidiRoute _action;
 
     RtTasks::SwapRenderPlan _flat;
     RtTask _task;
+    
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createAddNewMidiRouteAction(const ActionBase*);

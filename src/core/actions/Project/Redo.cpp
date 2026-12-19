@@ -21,16 +21,14 @@ namespace slr {
 RedoAction::RedoAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::Redo*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { redo(ctx); };
 }
 
 RedoAction::~RedoAction() {
 
 }
 
-void RedoAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void RedoAction::redo(ControlContext &ctx) {
     if(ctx._redo->size() > 0) {
         std::unique_ptr<Undoable> a = std::move(ctx._redo->back());
         ctx._redo->pop_back();
@@ -48,12 +46,8 @@ void RedoAction::exec(ControlContext &ctx) {
             ctx._actions->push_back(std::move(ex));
         }
     }
-    setState(ActionState::Finished);
-}
 
-void RedoAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-    assert(false && "Unreachable");
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createRedoAction(const ActionBase *base) {

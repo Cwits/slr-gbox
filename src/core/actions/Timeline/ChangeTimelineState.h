@@ -21,9 +21,6 @@ struct ChangeTimelineStateAction : public ActionExecutable {
     ChangeTimelineStateAction(const ActionBase *base);
     ~ChangeTimelineStateAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ChangeTimelineState _action;
 
@@ -37,6 +34,9 @@ struct ChangeTimelineStateAction : public ActionExecutable {
 
     ChangeTimelineState _flat;
     RtTask _task;
+    
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createChangeTimelineStateAction(const ActionBase*);

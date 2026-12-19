@@ -347,9 +347,12 @@ struct VMKTrigger : public ActionBase {
 struct ToggleMetronome : public ActionBase { 
     ToggleMetronome() {}
     ToggleMetronome(const ToggleMetronome &rhs) :
-        ActionBase(rhs) {}
+        ActionBase(rhs)/*,
+        completed(rhs.completed)*/ {}
 
-        std::type_index actionType() const override { return typeid(ToggleMetronome); }
+    std::type_index actionType() const override { return typeid(ToggleMetronome); }
+
+    // std::function<void()> completed;
 };
 
 /* Step Sequencer */

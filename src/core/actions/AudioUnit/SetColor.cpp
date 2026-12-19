@@ -9,8 +9,6 @@
 #include "snapshots/AudioUnitView.h"
 
 #include "common/uiControls.h"
-
-#include <cassert>
 #include "common/logger.h"
 
 namespace slr {
@@ -18,26 +16,23 @@ namespace slr {
 SetColorAction::SetColorAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::SetColor*>(base)) )
 {
-
+    _tasks[0] = [this](ControlContext &ctx) { setColor(ctx); };
 }
 
 SetColorAction::~SetColorAction() {
 
 }
 
-void SetColorAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void SetColorAction::setColor(ControlContext &ctx) {
     AudioUnitView *uView = ctx.projectView->getUnitById(_action.targetId);
     if(!uView) {
-        LOG_ERROR("Failed to find view for ID %u", _action.targetId);
-        abortAction();
-        return;
+        LOG_FAIL("Failed to find view for ID %u", _action.targetId);
+        abort(); return;
     }
     
     Color clrToSet;
 
-    if(_direction == ActionDirection::Forward) { 
+    if(direction() == ActionDirection::Forward) { 
         _oldColor = uView->color();
         clrToSet = _action.color;
     } else {
@@ -46,12 +41,7 @@ void SetColorAction::exec(ControlContext &ctx) {
     
     uView->color(clrToSet);
 
-    setState(ActionState::Finished);
-}
-
-void SetColorAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-    assert(false && "Unreachable");
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createSetColorAction(const ActionBase *base) {

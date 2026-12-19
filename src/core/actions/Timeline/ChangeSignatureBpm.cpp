@@ -24,79 +24,57 @@
 namespace slr {
 	
 ChangeSignatureBpmAction::ChangeSignatureBpmAction(const ActionBase *base) :
-	_action( *(static_cast<const Actions::ChangeSignatureBpm*>(base)) ) {
+	_action( *(static_cast<const Actions::ChangeSignatureBpm*>(base)) ) 
+{
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 ChangeSignatureBpmAction::~ChangeSignatureBpmAction() {}
 
-void ChangeSignatureBpmAction::exec(ControlContext &ctx) {
-	assert(getState() == ActionState::Executing);
-	
-    switch(_step) {
-        case(1): {
-
-            _flat.tl = &ctx.project->timeline();
-
-            if(_direction == ActionDirection::Forward) {
-                _oldValues.bpm = ctx.project->timeline().bpm();
-                _oldValues.sig = ctx.project->timeline().getBarSize();
-
-                _flat.bpm = _action.bpm;
-                _flat.sig = _action.sig;
-            } else {
-                _flat.bpm = _oldValues.bpm;
-                _flat.sig = _oldValues.sig;
-            }
-
-            std::vector<File*> tmp = ctx.project->fileWorker()->listFiles(FileType::Audio);
-            std::vector<AudioFile*> tmp2;
-            tmp2.reserve(tmp.size());
-            for(auto *f : tmp) tmp2.push_back(static_cast<AudioFile*>(f));
-            
-            _flat.audiofiles = tmp2;
-
-            tmp.clear();
-            tmp = ctx.project->fileWorker()->listFiles(FileType::Midi);
-            std::vector<MidiFile*> tmp3;
-            tmp3.reserve(tmp.size());
-            for(auto *f : tmp) tmp3.push_back(static_cast<MidiFile*>(f));
-
-            _flat.midifiles = tmp3;
-
-            _flat.clips = ctx.project->clipStorage().items();
-            _flat.completed.store(false);
-
-            _task = makeRtTask(&_flat);
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-        } break;
-        case(2): {
-            if(_direction == ActionDirection::Forward) {
-                ctx.projectView->timeline().update();
-            } else {
-                ctx.projectView->timeline().update();
-            }
-            ctx.projectView->updateClips();
-            UIControls::updateTimeline(true);
-
-                
-            setState(ActionState::Finished);
-        } break;
-        default: assert(false && "Unreachable"); break;
+void ChangeSignatureBpmAction::prepareRt(ControlContext &ctx) {
+    _flat.tl = &ctx.project->timeline();
+    if(direction() == ActionDirection::Forward) {
+        _oldValues.bpm = ctx.project->timeline().bpm();
+        _oldValues.sig = ctx.project->timeline().getBarSize();
+        _flat.bpm = _action.bpm;
+        _flat.sig = _action.sig;
+    } else {
+        _flat.bpm = _oldValues.bpm;
+        _flat.sig = _oldValues.sig;
     }
+
+    //gather files to update
+    //audio files
+    std::vector<File*> tmp = ctx.project->fileWorker()->listFiles(FileType::Audio);
+    std::vector<AudioFile*> tmp2;
+    tmp2.reserve(tmp.size());
+    for(auto *f : tmp) tmp2.push_back(static_cast<AudioFile*>(f));
+    
+    _flat.audiofiles = tmp2;
+
+    //midi files
+    tmp.clear();
+    tmp = ctx.project->fileWorker()->listFiles(FileType::Midi);
+    std::vector<MidiFile*> tmp3;
+    tmp3.reserve(tmp.size());
+    for(auto *f : tmp) tmp3.push_back(static_cast<MidiFile*>(f));
+
+    _flat.midifiles = tmp3;
+
+    _flat.clips = ctx.project->clipStorage().items();
+    _flat.completed.store(false);
+
+    _task = makeRtTask(&_flat);
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
-void ChangeSignatureBpmAction::checkWaitingCondition(ControlContext &ctx) {
-	assert(getState() == ActionState::Waiting);
-	
-	switch(_step) {
-		case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-		} break;
-        default: assert(false && "Unreachable"); break;
-	}
+
+void ChangeSignatureBpmAction::updateView(ControlContext &ctx) {
+    ctx.projectView->timeline().update();
+    ctx.projectView->updateClips();
+    UIControls::updateTimeline(true);
+
+    finished();
 }
 
 void ChangeSignatureBpmAction::ChangeSigBpm::execRT() {

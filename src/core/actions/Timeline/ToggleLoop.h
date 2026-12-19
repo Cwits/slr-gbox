@@ -20,9 +20,6 @@ struct ToggleLoopAction : public ActionExecutable {
     ToggleLoopAction(const ActionBase *base);
     ~ToggleLoopAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ToggleLoop _action;
 
@@ -35,6 +32,9 @@ struct ToggleLoopAction : public ActionExecutable {
     };
     ToggleFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createToggleLoopAction(const ActionBase*);

@@ -19,9 +19,6 @@ struct ReverseAudioAction : public ActionExecutable {
     ReverseAudioAction(const ActionBase *base);
     ~ReverseAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ReverseAudio _action;
 
@@ -41,6 +38,11 @@ struct ReverseAudioAction : public ActionExecutable {
 
     SwapAudioFileData _flat;
     RtTask _task;
+
+    void fileTask(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeark(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createReverseAudioAction(const ActionBase*);

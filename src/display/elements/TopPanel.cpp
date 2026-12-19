@@ -113,8 +113,17 @@ TopPanel::TopPanel(BaseWidget * parent, UIContext * const uictx) :
 
     posx -= (Layout::Button+Layout::Margin);
     BUTTONDEF(_btnToggleMetronome, posx, 0, LV_SYMBOL_BELL);
-    _btnToggleMetronome->tapCallback([](const GestLib::TapGesture &tap) -> bool {
+    _btnToggleMetronome->tapCallback([this](const GestLib::TapGesture &tap) -> bool {
         auto act = std::make_unique<slr::Actions::ToggleMetronome>();
+        // act->completed = [this]() {
+        //     if(onoff) {
+        //         _topPanel->setMetroColor(Colors::MetronomeOn);
+        //     } else {
+        //         _topPanel->setMetroColor(Colors::ButtonReleased);
+        //     }
+
+        //     _btnToggleMetronome->setColor(color);
+        // };
         slr::EmitAction(std::move(act));
         return true;
     });

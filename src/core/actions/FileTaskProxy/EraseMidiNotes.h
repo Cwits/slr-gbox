@@ -19,9 +19,6 @@ struct EraseMidiNotesAction : public ActionExecutable {
     EraseMidiNotesAction(const ActionBase *base);
     ~EraseMidiNotesAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::EraseMidiNotes _action;
 
@@ -40,6 +37,11 @@ struct EraseMidiNotesAction : public ActionExecutable {
 
     SwapMidiData _flat;
     RtTask _task;
+
+    void prepareFile(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeaks(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createEraseMidiNotesAction(const ActionBase*);

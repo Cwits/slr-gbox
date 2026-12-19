@@ -23,64 +23,44 @@ namespace slr {
 ModifySequenceTargetAction::ModifySequenceTargetAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ModifySequenceTarget*>(base)) )
 {
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ModifySequenceTargetAction::~ModifySequenceTargetAction() {
 
 }
 
-void ModifySequenceTargetAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
-    switch(_step) {
-    	case(1): {
-            Sequence * editable = ctx.project->stepSequencer()->findSequenceById(_action.sequenceId);
-            if(!editable) {
-                LOG_ERROR("Failed to find sequence %u", _action.sequenceId);
-                abortAction();
-                return;
-            }
-            
-            const AudioUnit * unit = ctx.project->getUnitById(_action.targetId);
-            if(!unit) {
-                LOG_ERROR("No such unit with id  %u", _action.targetId);
-                abortAction();
-                return;
-            }
-
-            _flatModEvent.editable = editable;
-            _flatModEvent.addTarget = _action.addTarget;
-            _flatModEvent.target = unit;
-            _flatModEvent.completed.store(false, std::memory_order_relaxed);
-            
-            _task = makeRtTask(&_flatModEvent);
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(2): {
-            std::shared_ptr<slr::SequenceView> sview = ctx.projectView->stepSequencer()->findSequenceById(_action.sequenceId);
-            sview->update(true);
-            // //ui pulls by himself
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
+void ModifySequenceTargetAction::prepareRt(ControlContext &ctx) {
+    Sequence * editable = ctx.project->stepSequencer()->findSequenceById(_action.sequenceId);
+    if(!editable) {
+        LOG_FAIL("Failed to find sequence %u", _action.sequenceId);
+        abort();
+        return;
     }
+            
+    const AudioUnit * unit = ctx.project->getUnitById(_action.targetId);
+    if(!unit) {
+        LOG_FAIL("No such unit with id  %u", _action.targetId);
+        abort();
+        return;
+    }
+
+    _flatModEvent.editable = editable;
+    _flatModEvent.addTarget = _action.addTarget;
+    _flatModEvent.target = unit;
+    _flatModEvent.completed.store(false, std::memory_order_relaxed);
+    
+    _task = makeRtTask(&_flatModEvent);
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flatModEvent.completed, 1);
 }
+void ModifySequenceTargetAction::updateView(ControlContext &ctx) {
+    std::shared_ptr<slr::SequenceView> sview = ctx.projectView->stepSequencer()->findSequenceById(_action.sequenceId);
+    sview->update(true);
+    // //ui pulls by himself
 
-void ModifySequenceTargetAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-    switch(_step) {
-        case(1): {
-            bool res = _flatModEvent.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+    finished();
 }
 
 void ModifySequenceTargetAction::ModifyEvent::execRT(/*const AudioContext &ctx*/) {

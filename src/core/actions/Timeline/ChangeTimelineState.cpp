@@ -21,49 +21,28 @@
 namespace slr {
 	
 ChangeTimelineStateAction::ChangeTimelineStateAction(const ActionBase *base) :
-	_action( *(static_cast<const Actions::ChangeTimelineState*>(base)) ) {
+	_action( *(static_cast<const Actions::ChangeTimelineState*>(base)) ) 
+{
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 ChangeTimelineStateAction::~ChangeTimelineStateAction() {}
 
-void ChangeTimelineStateAction::exec(ControlContext &ctx) {
-	assert(getState() == ActionState::Executing);
-	
-	switch(_step) {
-		case(1): {
-			_flat.tl = &ctx.project->timeline();
-			_flat.state = _action.state;
-			_flat.completed.store(false);
+void ChangeTimelineStateAction::prepareRt(ControlContext &ctx) {
+	_flat.tl = &ctx.project->timeline();
+	_flat.state = _action.state;
+	_flat.completed.store(false);
 
-			_task = makeRtTask(&_flat);
-			setState(ActionState::Waiting);
-
-			ctx.EmitRtTask(&_task);
-		} break;
-		case(2): {
-			ctx.projectView->timeline().update();
-			UIControls::updateTimeline(false);
-
+	_task = makeRtTask(&_flat);
+	ctx.EmitRtTask(&_task);
+	waitUntil(_flat.completed, 1);
+}
+void ChangeTimelineStateAction::updateView(ControlContext &ctx) {
+	ctx.projectView->timeline().update();
+	UIControls::updateTimeline(false);
         	 
-        	setState(ActionState::Finished);
-		} break;
-        default: assert(false && "Unreachable"); break;
-	}
+	finished();
 }
-void ChangeTimelineStateAction::checkWaitingCondition(ControlContext &ctx) {
-	assert(getState() == ActionState::Waiting);
-	
-	switch(_step) {
-		case(1): {
-			bool res = _flat.completed.load(std::memory_order_acquire);
-			if(res) {
-				_step = 2;
-				setState(ActionState::Executing);
-			}
-		} break;
-        default: assert(false && "Unreachable"); break;
-	}
-}
-
 
 void ChangeTimelineStateAction::ChangeTimelineState::execRT() {
 	tl->setTimelineState(state);

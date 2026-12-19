@@ -9,38 +9,30 @@
 #include "core/FileWorker.h"
 #include "core/filetasks/FileTasks.h"
 #include "snapshots/ProjectView.h"
+
 #include "common/uiControls.h"
-
 #include "common/logger.h"
-
-#include <cassert>
 
 namespace slr {
 
 CopyAudioAction::CopyAudioAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::CopyAudio*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { copyAudio(ctx); };
 }
 
 CopyAudioAction::~CopyAudioAction() {
 
 }
 
-void CopyAudioAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void CopyAudioAction::copyAudio(ControlContext &ctx) {
     auto fact = std::make_unique<Tasks::CopyAudio>();
     fact->start = _action.start;
     fact->end = _action.end;
     fact->channel = _action.channel;
     fact->fileId = _action.fileId;
     ctx.project->fileWorker()->addTask(std::move(fact));
-    setState(ActionState::Finished);
-}
-
-void CopyAudioAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createCopyAudioAction(const ActionBase *base) {

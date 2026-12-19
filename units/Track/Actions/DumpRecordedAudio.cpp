@@ -21,25 +21,19 @@
 
 #include "common/logger.h"
 
-#include <cassert>
-
 namespace slr {
-
-// _actionMap[typeid(Actions::DumpRecordedAudio)] = &createDumpRecAudioAction;
 
 DumpRecAudioAction::DumpRecAudioAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::DumpRecordedAudio*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { dump(ctx); };
 }
 
 DumpRecAudioAction::~DumpRecAudioAction() {
 
 }
 
-void DumpRecAudioAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void DumpRecAudioAction::dump(ControlContext &ctx) {
     LOG_INFO("Dumping audio data to file %s", _action.targetFile->name().c_str());
     auto task = std::make_unique<Tasks::DumpAudio>();
     task->buffer = _action.targetBuffer;
@@ -95,15 +89,8 @@ void DumpRecAudioAction::exec(ControlContext &ctx) {
     };
 
     ctx.project->fileWorker()->addTask(std::move(task));
-
-    setState(ActionState::Finished);
+    finished();
 }
-
-void DumpRecAudioAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-}
-
 
 std::unique_ptr<ActionExecutable> createDumpRecAudioAction(const ActionBase *base) {
     return std::make_unique<DumpRecAudioAction>(base);

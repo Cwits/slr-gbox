@@ -18,9 +18,6 @@ struct ToggleMidiThruAction : public ActionExecutable, public Undoable {
     ToggleMidiThruAction(const ActionBase *base);
     ~ToggleMidiThruAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ToggleMidiThru _action;
     bool _oldState;
@@ -35,6 +32,9 @@ struct ToggleMidiThruAction : public ActionExecutable, public Undoable {
 
     ToggleThru _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createToggleMidiThruAction(const ActionBase*);

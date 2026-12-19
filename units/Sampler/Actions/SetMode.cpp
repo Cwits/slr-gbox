@@ -25,81 +25,52 @@ namespace slr {
 SetModeAction::SetModeAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::SetMode*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 SetModeAction::~SetModeAction() {
 
 }
 
-void SetModeAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void SetModeAction::prepareRt(ControlContext &ctx) {
+    AudioUnit *au = ctx.project->getUnitById(_action.targetId);
+    Sampler * smp = dynamic_cast<Sampler*>(au);
 
-    switch(_step) {
-    	case(1): {
-            AudioUnit *au = ctx.project->getUnitById(_action.targetId);
-            Sampler * smp = dynamic_cast<Sampler*>(au);
-
-            if(!smp) {
-                LOG_FAIL("Failed to find sampler object from id %u", _action.targetId);
-                abortAction();
-                return;
-            }
-
-            _sampler = smp;
-
-            if(_action.newMode == SamplerMode::Slicer) {
-                //need to prepare slices
-            }
-            
-            _step = 2;
-        } break;
-        case(2): {
-            
-
-            _flat.sampler = _sampler;
-            _flat.mode = _action.newMode;
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
-            
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(3): {
-            AudioUnitView *auv = ctx.projectView->getUnitById(_action.targetId);
-            SamplerView *smpv = dynamic_cast<SamplerView*>(auv);
-
-            if(!smpv) {
-                LOG_FAIL("Failed to find view for sampler id %u", _action.targetId);
-                abortAction();
-                return;
-            }
-
-            smpv->mode(_action.newMode);
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
+    if(!smp) {
+        LOG_FAIL("Failed to find sampler object from id %u", _action.targetId);
+        abort();
+        return;
     }
-}
 
-void SetModeAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+    _sampler = smp;
 
-    switch(_step) {
-        case(1): {
-        } break;
-        case(2): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 3;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+    if(_action.newMode == SamplerMode::Slicer) {
+        //need to prepare slices
     }
+        
+    _flat.sampler = _sampler;
+    _flat.mode = _action.newMode;
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
+            
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
+void SetModeAction::updateView(ControlContext &ctx) {
+    AudioUnitView *auv = ctx.projectView->getUnitById(_action.targetId);
+    SamplerView *smpv = dynamic_cast<SamplerView*>(auv);
 
+    if(!smpv) {
+        LOG_FAIL("Failed to find view for sampler id %u", _action.targetId);
+        abort();
+        return;
+    }
+
+    smpv->mode(_action.newMode);
+
+    finished();
+}
 
 void SetModeAction::SetModeFlat::execRT() {
     sampler->clearAllVoices();

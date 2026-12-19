@@ -23,96 +23,62 @@ namespace slr {
 CreateNewSequenceAction::CreateNewSequenceAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::CreateNewSequence*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 CreateNewSequenceAction::~CreateNewSequenceAction() {
 
 }
 
-void CreateNewSequenceAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void CreateNewSequenceAction::prepareRt(ControlContext &ctx) {
+    if(direction() == ActionDirection::Forward) {
+        Sequence * seq = ctx.project->stepSequencer()->createNewSequence();
+        seq->initDefault(ctx.project->timeline());
 
-    if(_direction == ActionDirection::Forward) {
-        switch(_step) {
-            case(1): {
-                Sequence * seq = ctx.project->stepSequencer()->createNewSequence();
-                seq->initDefault(ctx.project->timeline());
-
-                _createdPtr = seq;
+        _createdPtr = seq;
                 
-                const RenderPlan * plan = ctx.project->getSwappablePlan(ctx, (uint16_t)PlanBuilder::PlanRebuild::All);
-                if(!plan) {
-                    LOG_ERROR("Failed to rebuild Render Plan");
-                    abortAction();
-                    return;
-                }
-
-                _flatSwap.plan = plan;
-                _flatSwap.engine = ctx.engine;
-                _flatSwap.completed.store(false);
-
-                _task = makeRtTask(&_flatSwap);
-                
-                setState(ActionState::Waiting);
-                ctx.EmitRtTask(&_task);
-            } break;
-            case(2): {
-                //created
-                ctx.project->swapPlan();
-                std::shared_ptr<SequenceView> seqv = ctx.projectView->stepSequencer()->createSequenceView(_createdPtr);
-
-                UIControls::createSequenceUI(seqv);
-
-                setState(ActionState::Finished);
-            } break;
-            default: assert(false && "Unreachable"); break;
+        const RenderPlan * plan = ctx.project->getSwappablePlan(ctx, (uint16_t)PlanBuilder::PlanRebuild::All);
+        if(!plan) {
+            LOG_FAIL("Failed to rebuild Render Plan");
+            abort();
+            return;
         }
+
+        _flatSwap.plan = plan;
+        _flatSwap.engine = ctx.engine;
+        _flatSwap.completed.store(false);
+
+        _task = makeRtTask(&_flatSwap);
+                
+        ctx.EmitRtTask(&_task);
+        waitUntil(_flatSwap.completed, 1);
     } else {
-        switch(_step) {
-            case(1): {
-                LOG_WARN("Not working yet");
-                abortAction();
-                return;
-                _rflat.engine = ctx.project->stepSequencer();
-                _rflat.tofind = _createdPtr;
-                _rflat.completed.store(false);
-                _task = makeRtTask(&_rflat);
+        LOG_FAIL("Not working yet");
+        abort();
+        return;
+        _rflat.engine = ctx.project->stepSequencer();
+        _rflat.tofind = _createdPtr;
+        _rflat.completed.store(false);
+        _task = makeRtTask(&_rflat);
                 
-                setState(ActionState::Waiting);
-                ctx.EmitRtTask(&_task);
-            } break;
-            case(2): {
-                //created
-                //UI will remove itself
-                LOG_WARN("Deleting UI not finished"); //but delete it from UI, not from here
-                // _rflat.extracted.release();
-                setState(ActionState::Finished);
-            } break;
-            default: assert(false && "Unreachable"); break;
-        }
+        ctx.EmitRtTask(&_task);
+        waitUntil(_rflat.completed, 1);
     }
 }
 
-void CreateNewSequenceAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void CreateNewSequenceAction::updateView(ControlContext &ctx) {
+    if(direction() == ActionDirection::Forward) {
+        ctx.project->swapPlan();
+        std::shared_ptr<SequenceView> seqv = ctx.projectView->stepSequencer()->createSequenceView(_createdPtr);
 
-
-    switch(_step) {
-        case(1): {
-            bool res = false; //_flat.completed.load(std::memory_order_acquire);
-            if(_direction == ActionDirection::Forward) {
-                res = _flat.completed.load(std::memory_order_acquire);
-            } else {
-                res = _rflat.completed.load(std::memory_order_acquire);
-            }
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+        UIControls::createSequenceUI(seqv);
+    } else {
+        //UI will remove itself
+        LOG_WARN("Deleting UI not finished"); //but delete it from UI, not from here
+        // _rflat.extracted.release();
     }
+    finished();
 }
 
 

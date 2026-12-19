@@ -113,14 +113,14 @@ void processLoop(std::atomic<bool> &shutdown) {
         ActionExecutable * action = nullptr;
         while( (action = getAction(idx)) != nullptr ) {
             // if(action->toDelete()) continue;
-            ActionState state = action->getState();
+            ActionState state = action->state();
 
             //why, especially on project loading, there is some events with state finished here?
             if(state == ActionState::Finished) continue;
 
             switch(state) {
-                case(ActionState::Executing): action->exec(ctx); break;
-                case(ActionState::Waiting): action->checkWaitingCondition(ctx); break;
+                case(ActionState::Executing): action->tick(ctx); break;
+                case(ActionState::Waiting): action->wait(ctx); break;
                 case(ActionState::Abort): assert(false && "Shouldn't be here"); break;
             }
         } 
@@ -130,8 +130,8 @@ void processLoop(std::atomic<bool> &shutdown) {
             std::shared_lock<std::shared_mutex> l(_actionMutex);
             for(std::unique_ptr<ActionExecutable> &a : _actions) {
                 // if(!a->toDelete()) continue;
-                if(a->getState() == ActionState::Abort) continue;
-                if(a->getState() != ActionState::Finished) continue;
+                if(a->state() == ActionState::Abort) continue;
+                if(a->state() != ActionState::Finished) continue;
                 //add only finished actions...
                 
                 Undoable * undoable = dynamic_cast<Undoable*>(a.get());
@@ -164,7 +164,7 @@ void processLoop(std::atomic<bool> &shutdown) {
                     continue;
                 }
 
-                ActionState state = p->getState();
+                ActionState state = p->state();
                 if(state == ActionState::Abort) {
                     _actions.erase(_actions.begin() + i);
                     i=0;

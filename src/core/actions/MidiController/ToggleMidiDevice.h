@@ -21,9 +21,6 @@ struct ToggleMidiDeviceAction : public ActionExecutable {
     ToggleMidiDeviceAction(const ActionBase *base);
     ~ToggleMidiDeviceAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ToggleMidiDevice _action;
 
@@ -44,6 +41,9 @@ struct ToggleMidiDeviceAction : public ActionExecutable {
 
     UpdateMidiMaps _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createToggleMidiDeviceAction(const ActionBase*);

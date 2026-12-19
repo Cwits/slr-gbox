@@ -21,16 +21,14 @@ namespace slr {
 UndoAction::UndoAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::Undo*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { undo(ctx); };
 }
 
 UndoAction::~UndoAction() {
 
 }
 
-void UndoAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void UndoAction::undo(ControlContext &ctx) {
     if(ctx._undo->size() > 0) {
         std::unique_ptr<Undoable> a = std::move(ctx._undo->back());
         ctx._undo->pop_back();
@@ -43,18 +41,12 @@ void UndoAction::exec(ControlContext &ctx) {
         std::unique_ptr<ActionExecutable> ex(exec);
         {
             //block mutex, add event to queue again
-
-
             std::unique_lock l(*ctx._actionMutex);
             ctx._actions->push_back(std::move(ex));
         }
     }
-    setState(ActionState::Finished);
-}
 
-void UndoAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-    assert(false && "Unreachable");
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createUndoAction(const ActionBase *base) {

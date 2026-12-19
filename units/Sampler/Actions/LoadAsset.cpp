@@ -25,131 +25,89 @@ namespace slr {
 LoadAssetAction::LoadAssetAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::LoadAsset*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { openFile(ctx); };
+    _tasks[1] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[2] = [this](auto &ctx) { updateView(ctx); };
 }
 
 LoadAssetAction::~LoadAssetAction() {
 
 }
 
-void LoadAssetAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void LoadAssetAction::openFile(ControlContext &ctx) {
+    if(!std::holds_alternative<std::string>(_action.data)) {
+        LOG_WARN("Unsupported format yet");
+        abort();
+        return;
+    }
 
-    switch(_step) {
-    	case(1): {
-            if(std::holds_alternative<std::string>(_action.data)) {
-                if(ctx.prohibitAllocation(0)) {
-                    LOG_WARN("Low on memory, prohibit creating new things");
-                    abortAction();
-                    return;
-                }
+    if(ctx.prohibitAllocation(0)) {
+        LOG_WARN("Low on memory, prohibit creating new things");
+        abort();
+        return;
+    }
 
-                const std::string &path = std::get<std::string>(_action.data);
-                if(!Common::FileIO::pathHasExtention(Common::FileIO::Extention::Audio, path)) {
-                    LOG_ERROR("Only audio files accepted %s", path.c_str());
-                    abortAction();
-                    return;
-                }
+    const std::string &path = std::get<std::string>(_action.data);
+    if(!Common::FileIO::pathHasExtention(Common::FileIO::Extention::Audio, path)) {
+        LOG_FAIL("Only audio files accepted %s", path.c_str());
+        abort();
+        return;
+    }
 
-                auto task = std::make_unique<Tasks::OpenFile>();
-                task->path = std::get<std::string>(_action.data);
-                task->finished = [opened = &_opened](const File *file, bool success) {
-                    opened->file = file;
-                    opened->result = success;
-                    opened->completed.store(true, std::memory_order_release);
-                };
-                ctx.project->fileWorker()->addTask(std::move(task));
-                
-                setState(ActionState::Waiting);
-            } else if(std::holds_alternative<File*>(_action.data)) {
-                ///...
-                LOG_WARN("Unsupported yet");
-                abortAction();
-                return;
-            } else if(std::holds_alternative<ClipItem*>(_action.data)) {
-                LOG_WARN("Unsupported yet");
-                abortAction();
-                return;
-            }
-        } break;
-        case(2): {
-            AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
-            if(!unit) {
-                LOG_ERROR("Failed to find unit %u", _action.targetId);
-                return;
-            }
+    auto task = std::make_unique<Tasks::OpenFile>();
+    task->path = std::get<std::string>(_action.data);
+    task->finished = [opened = &_opened](const File *file, bool success) {
+        opened->file = file;
+        opened->result = success;
+        opened->completed.store(true, std::memory_order_release);
+    };
+    ctx.project->fileWorker()->addTask(std::move(task));
+        
+    waitUntil(_opened.completed, 1);
+}
+void LoadAssetAction::prepareRt(ControlContext &ctx) {
+    if(!_opened.result) {
+        LOG_FAIL("Failed to open file");
+        abort();
+        return;
+    }
+    AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
+    Sampler * sampler = dynamic_cast<Sampler*>(unit);
+    if(!sampler) {
+        LOG_FAIL("Failed to find unit %u", _action.targetId);
+        abort();
+        return;
+    }
 
-            Sampler * sampler = dynamic_cast<Sampler*>(unit);
-            if(!sampler) {
-                LOG_ERROR("Failed to convert unit to sampler");
-                return;
-            }
+    const AudioFile * afile = dynamic_cast<const AudioFile*>(_opened.file);
+    if(!afile) {
+        LOG_FAIL("Audio File required");
+        abort();
+        return;
+    }
 
-            const AudioFile * afile = dynamic_cast<const AudioFile*>(_opened.file);
-            if(!afile) {
-                LOG_ERROR("Audio File required");
-                abortAction();
-                return;
-            }
-
-            _flat.sampler = sampler;
-            _flat.file = afile;
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
+    _flat.sampler = sampler;
+    _flat.file = afile;
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
             
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(3): {
-            AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
-            if(!view) {
-                LOG_ERROR("Failed to find view");
-                return;
-            }
-
-            SamplerView * sview = dynamic_cast<SamplerView*>(view);
-            if(!sview) {
-                LOG_ERROR("That view wasn't samplers");
-                return;
-            }
-
-            sview->update();
-            sview->incrementSliceVersion(); //because all of them was cleared
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
-    }
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 2);
 }
-
-void LoadAssetAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-    switch(_step) {
-        case(1): {
-            bool res = _opened.completed.load(std::memory_order_acquire);
-            if(res) {
-                if(!_opened.result) {
-                    LOG_ERROR("Failed to open file");
-                    abortAction();
-                    return;
-                }
-
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        case(2): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 3;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+void LoadAssetAction::updateView(ControlContext &ctx) {
+    AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
+    SamplerView * sview = dynamic_cast<SamplerView*>(view);
+    if(!sview) {
+        LOG_ERROR("Failed to find view");
+        abort();
+        return;
     }
-}
 
+    sview->update();
+    sview->incrementSliceVersion(); //because all of them was cleared
+
+    finished();
+}
 
 void LoadAssetAction::LoadAssetFlat::execRT() {
     sampler->clearAllVoices();

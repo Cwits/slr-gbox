@@ -21,45 +21,27 @@
 namespace slr {
 	
 ToggleLoopAction::ToggleLoopAction(const ActionBase *base) :
-	_action( *(static_cast<const Actions::ToggleLoop*>(base)) ) {
+	_action( *(static_cast<const Actions::ToggleLoop*>(base)) ) 
+{
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 ToggleLoopAction::~ToggleLoopAction() {}
 
-void ToggleLoopAction::exec(ControlContext &ctx) {
-	assert(getState() == ActionState::Executing);
-	
-	switch(_step) {
-		case(1): {
-			_flat.tl = &ctx.project->timeline();
-			_flat.state = _action.newState;
-			_flat.completed.store(false);
-			_task = makeRtTask(&_flat);
+void ToggleLoopAction::prepareRt(ControlContext &ctx) {
+	_flat.tl = &ctx.project->timeline();
+	_flat.state = _action.newState;
+	_flat.completed.store(false);
+	_task = makeRtTask(&_flat);
 
-			setState(ActionState::Waiting);
-			ctx.EmitRtTask(&_task);
-		} break;
-		case(2): {
-			ctx.projectView->timeline().update();
-			UIControls::updateTimeline(false);
-        	 
-        	setState(ActionState::Finished);
-		} break;
-        default: assert(false && "Unreachable"); break;
-	}
+	ctx.EmitRtTask(&_task);
+	waitUntil(_flat.completed, 1);
 }
-void ToggleLoopAction::checkWaitingCondition(ControlContext &ctx) {
-	assert(getState() == ActionState::Waiting);
-	
-	switch(_step) {
-		case(1): {
-			bool res = _flat.completed.load(std::memory_order_acquire);
-			if(res) {
-				_step = 2;
-				setState(ActionState::Executing);
-			}
-		} break;
-        default: assert(false && "Unreachable"); break;
-	}
+void ToggleLoopAction::updateView(ControlContext &ctx) {
+	ctx.projectView->timeline().update();
+	UIControls::updateTimeline(false);
+        	 
+    finished();
 }
 
 void ToggleLoopAction::ToggleFlat::execRT() {

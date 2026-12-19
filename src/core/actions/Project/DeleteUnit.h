@@ -34,9 +34,6 @@ struct DeleteUnitAction : public ActionExecutable, public Undoable {
     DeleteUnitAction(const ActionBase *base);
     ~DeleteUnitAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::DeleteUnit _action;
         
@@ -50,6 +47,8 @@ struct DeleteUnitAction : public ActionExecutable, public Undoable {
 
     BufferManager * _bmanptr;
 
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
     void saveAndRemoveRoutes(ControlContext &ctx);
 };	
 

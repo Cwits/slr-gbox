@@ -23,75 +23,55 @@ namespace slr {
 ModifySequenceAction::ModifySequenceAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ModifySequence*>(base)) )
 {
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ModifySequenceAction::~ModifySequenceAction() {
 
 }
 
-void ModifySequenceAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
-    switch(_step) {
-    	case(1): {
-            Sequence * editable = ctx.project->stepSequencer()->findSequenceById(_action.sequenceId);
-            if(!editable) {
-                LOG_ERROR("Failed to find sequence %lu", _action.sequenceId);
-                abortAction();
-                return;
-            }
-            
-            uint32_t stepCount;
-            if(_action.stepCount) {
-                stepCount = _action.stepCount.value();
-                if(stepCount > EVENTS_COUNT) {
-                    LOG_ERROR("Too much steps for sequence");
-                    abortAction();
-                    return;
-                }
-            } else {
-                stepCount = editable->_stepCount;
-            }
-
-            StepDuration dur;
-            if(_action.duration) dur = _action.duration.value();
-            else dur = editable->stepDuration();
-
-            _flatModify.tl = &ctx.project->timeline();
-            _flatModify.stepCount = stepCount;
-            _flatModify.duration = dur;
-            _flatModify.editable = editable;
-            _flatModify.completed.store(false, std::memory_order_relaxed);
-
-            _task = makeRtTask(&_flatModify);
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-            
-    	} break;
-    	case(2): {
-            std::shared_ptr<slr::SequenceView> sview = ctx.projectView->stepSequencer()->findSequenceById(_action.sequenceId);
-            sview->update(true);
-            // //ui pulls by himself
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
+void ModifySequenceAction::prepareRt(ControlContext &ctx) {
+    Sequence * editable = ctx.project->stepSequencer()->findSequenceById(_action.sequenceId);
+    if(!editable) {
+        LOG_FAIL("Failed to find sequence %u", _action.sequenceId);
+        abort();
+        return;
     }
+            
+    uint32_t stepCount;
+    if(_action.stepCount) {
+        stepCount = _action.stepCount.value();
+        if(stepCount > EVENTS_COUNT) {
+            LOG_FAIL("Too much steps for sequence");
+            abort();
+            return;
+        }
+    } else {
+        stepCount = editable->_stepCount;
+    }
+
+    StepDuration dur;
+    if(_action.duration) dur = _action.duration.value();
+    else dur = editable->stepDuration();
+
+    _flatModify.tl = &ctx.project->timeline();
+    _flatModify.stepCount = stepCount;
+    _flatModify.duration = dur;
+    _flatModify.editable = editable;
+    _flatModify.completed.store(false, std::memory_order_relaxed);
+
+    _task = makeRtTask(&_flatModify);
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flatModify.completed, 1);
 }
 
-void ModifySequenceAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void ModifySequenceAction::updateView(ControlContext &ctx) {
+    std::shared_ptr<slr::SequenceView> sview = ctx.projectView->stepSequencer()->findSequenceById(_action.sequenceId);
+    sview->update(true);
+    // //ui pulls by himself
 
-    switch(_step) {
-        case(1): {
-            bool res = _flatModify.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+    finished();
 }
 
 void ModifySequenceAction::Modify::execRT() {

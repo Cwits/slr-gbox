@@ -21,9 +21,6 @@ struct LoopPositionAction : public ActionExecutable, public Undoable {
     LoopPositionAction(const ActionBase *base);
     ~LoopPositionAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::LoopPosition _action;
     Actions::LoopPosition _oldValues;
@@ -38,6 +35,9 @@ struct LoopPositionAction : public ActionExecutable, public Undoable {
     };
     SetLoopPosition _flat;
     RtTask _task;
+    
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createLoopPositionAction(const ActionBase*);

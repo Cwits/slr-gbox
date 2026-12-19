@@ -13,12 +13,10 @@ struct VMKTriggerAction : public ActionExecutable {
     VMKTriggerAction(const ActionBase *base);
     ~VMKTriggerAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::VMKTrigger _action;
 
+    void addNote(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createVMKTriggerAction(const ActionBase*);

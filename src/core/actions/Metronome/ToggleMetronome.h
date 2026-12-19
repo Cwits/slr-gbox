@@ -16,14 +16,14 @@ struct ToggleMetronomeAction : public ActionExecutable {
     ToggleMetronomeAction(const ActionBase *base);
     ~ToggleMetronomeAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ToggleMetronome _action;
 
     RtTasks::SetParameterFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createToggleMetronomeAction(const ActionBase*);

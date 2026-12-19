@@ -26,163 +26,115 @@ namespace slr {
 ModifyModulationTargetAction::ModifyModulationTargetAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ModifyModulationTarget*>(base)) )
 {
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ModifyModulationTargetAction::~ModifyModulationTargetAction() {
 
 }
 
-void ModifyModulationTargetAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void ModifyModulationTargetAction::prepareRt(ControlContext &ctx) {
+    if(direction() == ActionDirection::Backward) {
+        LOG_FAIL("Not implemented yet");
+        abort();
+        return;
+    }
 
-    if(_direction == ActionDirection::Forward) {
-        switch(_step) {
-            case(1): {
-                ModulationPattern *ptrn = ctx.project->modulationEngine()->findPatternById(_action.modulationID);
-                if(ptrn == nullptr) { 
-                    abortAction(); 
-                    LOG_ERROR("Full"); 
-                    return; 
-                }
+    ModulationPattern *ptrn = ctx.project->modulationEngine()->findPatternById(_action.modulationID);
+    if(ptrn == nullptr) { 
+        abort(); 
+        LOG_FAIL("Full"); 
+        return; 
+    }
                 
-                ModTargetArray arr = ptrn->_targets;
-                _toRestore = arr;
+    ModTargetArray arr = ptrn->_targets;
+    _toRestore = arr;
 
-                if(_action.addOrRemove) {
-                    //add target
-                    if(!arr.canAddTarget()) {
-                        abortAction();
-                        LOG_WARN("No more targets can be added to mod %u", _action.modulationID);
-                        return;
-                    }
-                    arr.addTarget(_action.type, _action.targetID, _action.parameterID);
+    if(_action.addOrRemove) {
+        //add target
+        if(!arr.canAddTarget()) {
+            abort();
+            LOG_WARN("No more targets can be added to mod %u", _action.modulationID);
+            return;
+        }
+        arr.addTarget(_action.type, _action.targetID, _action.parameterID);
 
-                    //prepare 
-                    switch(_action.type) {
-                        case(ModulationTargetType::modulation): ; break;
-                        case(ModulationTargetType::stepSequence): ; break;
-                        case(ModulationTargetType::unit): {
-                            AudioUnit * u = ctx.project->getUnitById(_action.targetID);
-                            if(!u) {
-                                abortAction();
-                                LOG_ERROR("No such unit");
-                                return;
-                            }
-
-                            if(!u->hasParameterWithId(_action.parameterID)) {
-                                abortAction();
-                                LOG_FAIL("Unit %u don't have parameter %u", _action.targetID, _action.parameterID);
-                                return;
-                            }
-
-                            _flat.base = u->getParameterByID(_action.parameterID);
-                            _flat.addOrRemove = true;
-                            _flat.ptr = ptrn->_data;
-                            _flat.ammount = 100;
-                        } break;
-                    }
-                } else {
-                    //remove target
-                    if(!arr.haveTargets()) {
-                        abortAction();
-                        LOG_ERROR("Can't remove things that is not there lol");
-                        return;
-                    }
-                    arr.removeTarget(_action.type, _action.targetID, _action.parameterID);
-                    
-                    switch(_action.type) {
-                        case(ModulationTargetType::modulation): ; break;
-                        case(ModulationTargetType::stepSequence): ; break;
-                        case(ModulationTargetType::unit): {
-                            AudioUnit * u = ctx.project->getUnitById(_action.targetID);
-                            if(!u) {
-                                abortAction();
-                                LOG_ERROR("No such unit");
-                                return;
-                            }
-
-                            if(!u->hasParameterWithId(_action.parameterID)) {
-                                abortAction();
-                                LOG_ERROR("Unit %u don't have parameter %u", _action.targetID, _action.parameterID);
-                                return;
-                            }
-
-                            _flat.base = u->getParameterByID(_action.parameterID);
-                            _flat.addOrRemove = false;
-                            _flat.ptr = ptrn->_data;
-                            _flat.ammount = 0;
-                        } break;
-                    }
+        //prepare 
+        switch(_action.type) {
+            case(ModulationTargetType::modulation): ; break;
+            case(ModulationTargetType::stepSequence): ; break;
+            case(ModulationTargetType::unit): {
+                AudioUnit * u = ctx.project->getUnitById(_action.targetID);
+                if(!u) {
+                    abort();
+                    LOG_FAIL("No such unit");
+                    return;
                 }
 
-                // _flat.modPtrn = ptrn;
-                // _flat.arr = arr;
-                ptrn->_targets = arr;
-                
-                _flat.completed.store(false);
-                _task = makeRtTask(&_flat);
+                if(!u->hasParameterWithId(_action.parameterID)) {
+                    abort();
+                    LOG_FAIL("Unit %u don't have parameter %u", _action.targetID, _action.parameterID);
+                    return;
+                }
 
-                setState(ActionState::Waiting);
-                ctx.EmitRtTask(&_task);
-            } break;
-            case(2): {
-                
-
-                std::shared_ptr<ModulationPatternView> modView = ctx.projectView->modulationEngine()->findPatternById(_action.modulationID);
-                modView->update();
-                // UIControls::createModulationUI(modView);
-                UIControls::updateModulationTargetManager();
-
-                setState(ActionState::Finished);
+                _flat.base = u->getParameterByID(_action.parameterID);
+                _flat.addOrRemove = true;
+                _flat.ptr = ptrn->_data;
+                _flat.ammount = 100;
             } break;
         }
-    } else if(_direction == ActionDirection::Backward) {
-        switch(_step) {
-            case(1): {
-                // ModulationPattern *ptrn = ctx.project->modulationEngine()->findPatternById(_action.modulationId);
-                // if(ptrn == nullptr) { abortAction(); LOG_ERROR("Full"); return; }
+    } else {
+        //remove target
+        if(!arr.haveTargets()) {
+            abort();
+            LOG_FAIL("Can't remove things that is not there lol");
+            return;
+        }
+        arr.removeTarget(_action.type, _action.targetID, _action.parameterID);
+        
+        switch(_action.type) {
+            case(ModulationTargetType::modulation): ; break;
+            case(ModulationTargetType::stepSequence): ; break;
+            case(ModulationTargetType::unit): {
+                AudioUnit * u = ctx.project->getUnitById(_action.targetID);
+                if(!u) {
+                    abort();
+                    LOG_FAIL("No such unit");
+                    return;
+                }
+                if(!u->hasParameterWithId(_action.parameterID)) {
+                    abort();
+                    LOG_FAIL("Unit %u don't have parameter %u", _action.targetID, _action.parameterID);
+                    return;
+                    }
 
-                // _flat.modPtrn = ptrn;
-                // _flat.shape = _toRestore.shape.value();
-                // _flat.phase = _toRestore.phase.value();
-                // _flat.rate = _toRestore.rate.value();
-                // _flat.rateMode = _toRestore.rateMode.value();
-                // _flat.min = _toRestore.min.value();
-                // _flat.max = _toRestore.max.value();
-
-                // _flat.completed.store(false);
-                // _task = makeRtTask(&_flat);
-
-                // setState(ActionState::Waiting);
-                // ctx.EmitRtTask(&_task);
-            } break;
-            case(2): {
-                //UI will remove itself?
-                
-                // std::shared_ptr<ModulationPatternView> modView = ctx.projectView->modulationEngine()->findPatternById(_action.modulationId);
-                // modView->update();
-
-                // setState(ActionState::Finished);
+                _flat.base = u->getParameterByID(_action.parameterID);
+                _flat.addOrRemove = false;
+                _flat.ptr = ptrn->_data;
+                _flat.ammount = 0;
             } break;
         }
     }
-    
+
+    // _flat.modPtrn = ptrn;
+    // _flat.arr = arr;
+    ptrn->_targets = arr;
+                
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
+
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
 
-void ModifyModulationTargetAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void ModifyModulationTargetAction::updateView(ControlContext &ctx) {
+    std::shared_ptr<ModulationPatternView> modView = ctx.projectView->modulationEngine()->findPatternById(_action.modulationID);
+    modView->update();
+    // UIControls::createModulationUI(modView);
+    UIControls::updateModulationTargetManager();
 
-    switch(_step) {
-        case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+    finished();
 }
 
 void ModifyModulationTargetAction::ModifyModulation::execRT() {

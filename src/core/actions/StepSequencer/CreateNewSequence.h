@@ -19,9 +19,6 @@ struct CreateNewSequenceAction : public ActionExecutable, public Undoable {
     CreateNewSequenceAction(const ActionBase *base);
     ~CreateNewSequenceAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::CreateNewSequence _action;
 
@@ -48,6 +45,9 @@ struct CreateNewSequenceAction : public ActionExecutable, public Undoable {
     RtTask _task;
 
     Sequence * _createdPtr;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createCreateNewSequenceAction(const ActionBase*);

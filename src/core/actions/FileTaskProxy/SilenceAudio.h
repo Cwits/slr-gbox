@@ -20,9 +20,6 @@ struct SilenceAudioAction : public ActionExecutable {
     SilenceAudioAction(const ActionBase *base);
     ~SilenceAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SilenceAudio _action;
 
@@ -32,6 +29,11 @@ struct SilenceAudioAction : public ActionExecutable {
     
     RtTasks::SwapAudioFileData _flat;
     RtTask _task;
+
+    void fileTask(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeark(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSilenceAudioAction(const ActionBase*);

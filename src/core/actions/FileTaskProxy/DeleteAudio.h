@@ -20,9 +20,6 @@ struct DeleteAudioAction : public ActionExecutable {
     DeleteAudioAction(const ActionBase *base);
     ~DeleteAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::DeleteAudio _action;
 
@@ -32,6 +29,11 @@ struct DeleteAudioAction : public ActionExecutable {
     
     RtTasks::SwapAudioFileData _flat;
     RtTask _task;
+
+    void fileTask(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeaks(ControlContext &ctx);
+    void updateViews(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createDeleteAudioAction(const ActionBase*);

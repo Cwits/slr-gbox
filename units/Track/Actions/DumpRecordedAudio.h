@@ -17,11 +17,10 @@ struct DumpRecAudioAction : public ActionExecutable {
     DumpRecAudioAction(const ActionBase *base);
     ~DumpRecAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::DumpRecordedAudio _action;
+
+    void dump(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createDumpRecAudioAction(const ActionBase*);

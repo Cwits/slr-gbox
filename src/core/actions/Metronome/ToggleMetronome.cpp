@@ -12,63 +12,41 @@
 #include "snapshots/ProjectView.h"
 
 #include "common/uiControls.h"
-
 #include "common/logger.h"
-
-#include <cassert>
 
 namespace slr {
 
 ToggleMetronomeAction::ToggleMetronomeAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ToggleMetronome*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ToggleMetronomeAction::~ToggleMetronomeAction() {
 
 }
 
-void ToggleMetronomeAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void ToggleMetronomeAction::prepareRt(ControlContext &ctx) {
+    Metronome *metro = ctx.project->metronome();
+    bool oldState = metro->mute();
 
-    switch(_step) {
-    	case(1): {
-            Metronome *metro = ctx.project->metronome();
-            bool oldState = metro->mute();
+    _flat.target = metro;
+    _flat.parameterId = metro->muteId();
+    _flat.value = boolToFloat( (oldState ? false : true) );
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
 
-            _flat.target = metro;
-            _flat.parameterId = metro->muteId();
-            _flat.value = boolToFloat( (oldState ? false : true) );
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
-
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(2): {
-            bool val = floatToBool(_flat.value);
-            UIControls::updateMetronomeState(val ? false : true);
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
-    }
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
 
-void ToggleMetronomeAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void ToggleMetronomeAction::updateView(ControlContext &ctx) {
+    bool val = floatToBool(_flat.value);
+    UIControls::updateMetronomeState(val ? false : true);
+    // _action.completed();
 
-    switch(_step) {
-        case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createToggleMetronomeAction(const ActionBase *base) {

@@ -20,8 +20,8 @@ struct PasteAudioAction : public ActionExecutable {
     PasteAudioAction(const ActionBase *base);
     ~PasteAudioAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
+    // void exec(ControlContext &ctx) override;
+    // void checkWaitingCondition(ControlContext &ctx) override;
 
     private:
     const Actions::PasteAudio _action;
@@ -32,6 +32,11 @@ struct PasteAudioAction : public ActionExecutable {
 
     RtTasks::SwapAudioFileData _flat;
     RtTask _task;
+
+    void fileTask(ControlContext &ctx);
+    void prepareRt(ControlContext &ctx);
+    void updatePeaks(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createPasteAudioAction(const ActionBase*);

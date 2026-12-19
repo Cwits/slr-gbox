@@ -20,8 +20,8 @@ struct CreateNewModulationAction : public ActionExecutable {
     CreateNewModulationAction(const ActionBase *base);
     ~CreateNewModulationAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
+    // void exec(ControlContext &ctx) override;
+    // void checkWaitingCondition(ControlContext &ctx) override;
 
     private:
     const Actions::CreateNewModulation _action;
@@ -50,6 +50,9 @@ struct CreateNewModulationAction : public ActionExecutable {
     NewModulation _flat;
     RemoveMod _rflat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createCreateNewModulationAction(const ActionBase*);

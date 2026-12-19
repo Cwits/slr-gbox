@@ -18,11 +18,10 @@ struct SaveProjectAction : public ActionExecutable {
     SaveProjectAction(const ActionBase *base);
     ~SaveProjectAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SaveProject _action;
+
+    void save(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSaveProjectAction(const ActionBase*);

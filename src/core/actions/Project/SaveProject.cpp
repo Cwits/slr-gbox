@@ -14,25 +14,19 @@ namespace slr {
 SaveProjectAction::SaveProjectAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::SaveProject*>(base)) )
 {
+    _tasks[0] = [this](auto &ctx) { save(ctx); };
 }
 
 SaveProjectAction::~SaveProjectAction() {
 
 }
 
-void SaveProjectAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void SaveProjectAction::save(ControlContext &ctx) {
     if(!Serializer::serialize(ctx)) {
         LOG_ERROR("Failed to save project");
     }
 
-     
-    setState(ActionState::Finished);
-}
-
-void SaveProjectAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(false);
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createSaveProjectAction(const ActionBase *base) {

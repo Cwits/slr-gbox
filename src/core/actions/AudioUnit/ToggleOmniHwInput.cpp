@@ -12,92 +12,65 @@
 #include "snapshots/AudioUnitView.h"
 
 #include "common/uiControls.h"
-
 #include "common/logger.h"
-
-#include <cassert>
 
 namespace slr {
 
 ToggleOmniHwAction::ToggleOmniHwAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ToggleOmniHwInput*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ToggleOmniHwAction::~ToggleOmniHwAction() {
 
 }
 
-void ToggleOmniHwAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
+void ToggleOmniHwAction::prepareRt(ControlContext &ctx) {
+    AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
+    if(!unit) {
+        LOG_ERROR("Failed to find unit with id %u", _action.targetId);
+        abort();
+        return;
+    }
 
-    switch(_step) {
-    	case(1): {
-            AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
-            if(!unit) {
-                LOG_ERROR("Failed to find unit with id %u", _action.targetId);
-                abortAction();
-                return;
-            }
+    _flat.target = unit;
 
+    if(direction() == ActionDirection::Forward) {
+        _flat.newState = _action.newState;
+        _oldState = unit->isOmniHwInput();
+    } else {
+        _flat.newState = _oldState;
+    }
 
-            _flat.target = unit;
-
-            if(_direction == ActionDirection::Forward) {
-                _flat.newState = _action.newState;
-                _oldState = unit->isOmniHwInput();
-            } else {
-                _flat.newState = _oldState;
-            }
-
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
             
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(2): {
-            LOG_INFO("Midi thru for unit %u is set to %s", 
-                        _action.targetId,
-                        (_action.newState ? "true" : "false"));
-
-            AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
-            if(!view) {
-                LOG_ERROR("Failed to find unit view with id %u", _action.targetId);
-                return;
-            }
-
-            if(_direction == ActionDirection::Forward) {
-                view->setOmniHw(_action.newState);
-            } else if(_direction == ActionDirection::Backward) {
-                view->setOmniHw(_oldState);
-            }
-
-            // UIControls::updateRouteManager();
-            _action.finished();
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
-    }
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
 
-void ToggleOmniHwAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void ToggleOmniHwAction::updateView(ControlContext &ctx) {
+    LOG_INFO("Midi thru for unit %u is set to %s", 
+                _action.targetId, (_action.newState ? "true" : "false"));
 
-    switch(_step) {
-        case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+    AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
+    if(!view) {
+        LOG_ERROR("Failed to find unit view with id %u", _action.targetId);
+        return;
     }
-}
 
+    if(direction() == ActionDirection::Forward) {
+        view->setOmniHw(_action.newState);
+    } else {
+        view->setOmniHw(_oldState);
+    }
+
+    _action.finished();
+
+    finished();
+}
 
 void ToggleOmniHwAction::ToggleOmniHw::execRT() {
     target->setOmniHw(newState);

@@ -20,9 +20,6 @@ struct ModifyClipItemAction : public ActionExecutable, public Undoable {
     ModifyClipItemAction(const ActionBase *base);
     ~ModifyClipItemAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::ModifyClipItem _action;
     Actions::ModifyClipItem _oldValues;
@@ -40,6 +37,9 @@ struct ModifyClipItemAction : public ActionExecutable, public Undoable {
 
     ModifyClip _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createModifyClipItemAction(const ActionBase*);

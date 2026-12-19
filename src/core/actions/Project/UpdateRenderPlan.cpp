@@ -20,62 +20,33 @@ namespace slr {
 UpdateRenderPlanAction::UpdateRenderPlanAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::UpdateRenderPlan*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { waitComplete(ctx); };
 }
 
 UpdateRenderPlanAction::~UpdateRenderPlanAction() {
 
 }
 
-void UpdateRenderPlanAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
-    switch(_step) {
-    	case(1): {
-            // if(!ctx.project->prepareSwappablePlan()) {
-            //     LOG_ERROR("Failed to create swappable plan");
-            //     abortAction();
-            //     return;
-            // }
-            
-            // _flat.project = ctx.project;
-            const RenderPlan * plan = ctx.project->getSwappablePlan(ctx, (uint16_t)PlanBuilder::PlanRebuild::All);
-            if(!plan) {
-                LOG_ERROR("Failed to rebuild plan");
-                abortAction();
-                return;
-            }
-
-            _flat.plan = plan;
-            _flat.engine = ctx.engine;
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
-            
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(2): {
-
-             
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
+void UpdateRenderPlanAction::prepareRt(ControlContext &ctx) {
+    const RenderPlan * plan = ctx.project->getSwappablePlan(ctx, (uint16_t)PlanBuilder::PlanRebuild::All);
+    if(!plan) {
+        LOG_ERROR("Failed to rebuild plan");
+        abort();
+        return;
     }
+
+    _flat.plan = plan;
+    _flat.engine = ctx.engine;
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
+    
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 1);
 }
 
-void UpdateRenderPlanAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-    switch(_step) {
-        case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+void UpdateRenderPlanAction::waitComplete(ControlContext &ctx) {
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createUpdateRenderPlanAction(const ActionBase *base) {

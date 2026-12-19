@@ -20,14 +20,13 @@ struct CreateNewUnitAction : public ActionExecutable, public Undoable {
     CreateNewUnitAction(const ActionBase *base);
     ~CreateNewUnitAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::CreateNewUnit _action;
     ID _createdUnitId;
 
     AudioUnitView * _view;
+
+    void createUnit(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createCreateNewUnitAction(const ActionBase*);

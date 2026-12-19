@@ -17,9 +17,6 @@ struct RecordArmAction : public ActionExecutable {
     RecordArmAction(const ActionBase *base);
     ~RecordArmAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::RecordArm _action;
 
@@ -34,6 +31,9 @@ struct RecordArmAction : public ActionExecutable {
 
     RecordArmFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createRecordArmAction(const ActionBase*);

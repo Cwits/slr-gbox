@@ -9,33 +9,30 @@
 
 #include "common/logger.h"
 
-#include <cassert>
-
 namespace slr {
 
 
 SetNameAction::SetNameAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::SetName*>(base)))
 {
+    _tasks[0] = [this](ControlContext &ctx) { setName(ctx); };
 }
 
 SetNameAction::~SetNameAction() {
 
 }
 
-void SetNameAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void SetNameAction::setName(ControlContext &ctx) {
     AudioUnitView *view = ctx.projectView->getUnitById(_action.targetId);
     if(!view) {
         LOG_ERROR("Failed to find unit");
-        abortAction();
+        abort();
         return;
     }
 
     std::string nameToSet;
 
-    if(_direction == ActionDirection::Forward) {
+    if(direction() == ActionDirection::Forward) {
         nameToSet = _action.newName;
         _oldName = view->name();
     } else {
@@ -44,12 +41,7 @@ void SetNameAction::exec(ControlContext &ctx) {
 
     view->setName(_action.newName);
 
-    setState(ActionState::Finished);
-}
-
-void SetNameAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-    assert(false);
+    finished();
 }
 
 std::unique_ptr<ActionExecutable> createSetNameAction(const ActionBase*base) {

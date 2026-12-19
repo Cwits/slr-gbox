@@ -19,15 +19,15 @@ struct SetParameterAction : public ActionExecutable, public Undoable {
     SetParameterAction(const ActionBase *base);
     ~SetParameterAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SetParameter _action;
     Actions::SetParameter _oldValue;
 
     RtTasks::SetParameterFlat _flat;
     RtTask _task;
+
+    void prepareRt(ControlContext &ctx);
+    void updateView(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSetParameterAction(const ActionBase*);

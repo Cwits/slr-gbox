@@ -17,11 +17,10 @@ struct UndoAction : public ActionExecutable {
     UndoAction(const ActionBase *base);
     ~UndoAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::Undo _action;
+
+    void undo(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createUndoAction(const ActionBase*);

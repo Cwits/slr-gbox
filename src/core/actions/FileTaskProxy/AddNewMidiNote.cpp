@@ -13,110 +13,74 @@
 #include "snapshots/ProjectView.h"
 
 #include "common/uiControls.h"
-
 #include "common/logger.h"
-
-#include <cassert>
 
 namespace slr {
 
 AddNewMidiNoteAction::AddNewMidiNoteAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::AddNewMidiNote*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { updateFile(ctx); };
+    _tasks[1] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[2] = [this](auto &ctx) { updatePeaks(ctx); };
+    _tasks[3] = [this](auto &ctx) { updateView(ctx); };
 }
 
 AddNewMidiNoteAction::~AddNewMidiNoteAction() {
 
 }
 
-void AddNewMidiNoteAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
-    switch(_step) {
-    	case(1): {
-            auto task = std::make_unique<Tasks::AddNewMidiNote>();
-            task->note = _action.note;
-            task->fileId = _action.fileId;
-            task->midiTrackId = _action.midiTrackId;
-            task->finished = [&fin = _finished, &edit = _editable, &swap = _swapable](MidiFile *f, std::unique_ptr<MidiTrack> buf, bool success) {
-                if(success) {
-                    edit = f;
-                    swap = std::move(buf);
-                }
-                fin.store(true, std::memory_order_release);
-            };
-            _finished.store(false, std::memory_order_release);
-            
-            ctx.project->fileWorker()->addTask(std::move(task));
-            setState(ActionState::Waiting);
-    	} break;
-    	case(2): {
-            if(!_swapable || !_editable) {
-                LOG_FAIL("Failed to prepare buffer to swap");
-                abortAction();
-                return;
+void AddNewMidiNoteAction::updateFile(ControlContext &ctx) {
+    auto task = std::make_unique<Tasks::AddNewMidiNote>();
+    task->note = _action.note;
+    task->fileId = _action.fileId;
+    task->midiTrackId = _action.midiTrackId;
+    task->finished = [&fin = _finished, &edit = _editable, &swap = _swapable](MidiFile *f, std::unique_ptr<MidiTrack> buf, bool success) {
+            if(success) {
+                edit = f;
+                swap = std::move(buf);
             }
-
-            _flat.file = _editable;
-            _flat.swappable = std::move(_swapable);
-            _flat.trackId = _action.midiTrackId;
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
+        fin.store(true, std::memory_order_release);
+    };
+    _finished.store(false, std::memory_order_release);
             
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-
-            setState(ActionState::Waiting);
-    	} break;
-        case(3): {
-            //update peaks
-            auto task = std::make_unique<Tasks::UpdateMidiPeaks>();
-            task->midiFileId = _action.fileId;
-            task->midiTrackId = _action.midiTrackId;
-            task->finished = [&fin = _finished](bool success) {
-                fin.store(true, std::memory_order_release);
-            };
-            _finished.store(false, std::memory_order_release);
-            ctx.project->fileWorker()->addTask(std::move(task));
-            setState(ActionState::Waiting);
-
-        } break;
-        case(4): {
-            if(_action.finished) _action.finished();
-            setState(ActionState::Finished);
-        } break;
-        default: assert(false && "Unreachable"); break;
-    }
+    ctx.project->fileWorker()->addTask(std::move(task));
+    waitUntil(_finished, 1);
 }
 
-void AddNewMidiNoteAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-    switch(_step) {
-        case(1): {
-            bool res = _finished.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        case(2): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 3;
-                setState(ActionState::Executing);
-            }
-        } break;
-        case(3): {
-            bool res = _finished.load(std::memory_order_acquire);
-            if(res) {
-                _step = 4;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+void AddNewMidiNoteAction::prepareRt(ControlContext &ctx) {
+    if(!_swapable || !_editable) {
+        LOG_FAIL("Failed to prepare buffer to swap");
+        abort();
+        return;
     }
+
+    _flat.file = _editable;
+    _flat.swappable = std::move(_swapable);
+    _flat.trackId = _action.midiTrackId;
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
+            
+    ctx.EmitRtTask(&_task);
+    waitUntil(_flat.completed, 2);
+}
+
+void AddNewMidiNoteAction::updatePeaks(ControlContext &ctx) {
+    //update peaks
+    auto task = std::make_unique<Tasks::UpdateMidiPeaks>();
+    task->midiFileId = _action.fileId;
+    task->midiTrackId = _action.midiTrackId;
+    task->finished = [&fin = _finished](bool success) {
+        fin.store(true, std::memory_order_release);
+    };
+    _finished.store(false, std::memory_order_release);
+    ctx.project->fileWorker()->addTask(std::move(task));
+    waitUntil(_finished, 3);
+}
+
+void AddNewMidiNoteAction::updateView(ControlContext &ctx) {
+    if(_action.finished) _action.finished();
+    finished();
 }
 
 void AddNewMidiNoteAction::SwapMidiData::execRT() {

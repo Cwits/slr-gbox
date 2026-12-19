@@ -12,88 +12,64 @@
 #include "snapshots/AudioUnitView.h"
 
 #include "common/uiControls.h"
-
 #include "common/logger.h"
-
-#include <cassert>
 
 namespace slr {
 
 ToggleMidiThruAction::ToggleMidiThruAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::ToggleMidiThru*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { prepareRt(ctx); };
+    _tasks[1] = [this](auto &ctx) { updateView(ctx); };
 }
 
 ToggleMidiThruAction::~ToggleMidiThruAction() {
 
 }
 
-void ToggleMidiThruAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
-    switch(_step) {
-    	case(1): {
-            AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
-            if(!unit) {
-                LOG_ERROR("Failed to find unit with id %u", _action.targetId);
-                abortAction();
-                return;
-            }
-
-            _flat.target = unit;
-            if(_direction == ActionDirection::Forward) {
-                _oldState = unit->isMidiThru();
-                _flat.newState = _action.newState;
-            } else {
-                _flat.newState = _oldState;
-            }
-
-            _flat.completed.store(false);
-            _task = makeRtTask(&_flat);
-            
-            setState(ActionState::Waiting);
-            ctx.EmitRtTask(&_task);
-    	} break;
-    	case(2): {
-            LOG_INFO("Midi thru for unit %u is set to %s", 
-                        _action.targetId,
-                        (_action.newState ? "true" : "false"));
-
-            AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
-            if(!view) {
-                LOG_ERROR("Failed to find unit view with id %u", _action.targetId);
-                return;
-            }
-
-            if(_direction == ActionDirection::Forward) {
-                view->setMidiThru(_action.newState);
-            } else {
-                view->setMidiThru(_oldState);
-            }
-
-            // UIControls::updateRouteManager();
-            _action.finished();
-
-            setState(ActionState::Finished);
-    	} break;
-        default: assert(false && "Unreachable"); break;
+void ToggleMidiThruAction::prepareRt(ControlContext &ctx) {
+    AudioUnit *unit = ctx.project->getUnitById(_action.targetId);
+    if(!unit) {
+        LOG_ERROR("Failed to find unit with id %u", _action.targetId);
+        abort();
+        return;
     }
+
+    _flat.target = unit;
+    if(direction() == ActionDirection::Forward) {
+        _oldState = unit->isMidiThru();
+        _flat.newState = _action.newState;
+    } else {
+        _flat.newState = _oldState;
+    }
+
+    _flat.completed.store(false);
+    _task = makeRtTask(&_flat);
+            
+    ctx.EmitRtTask(&_task);
+
+    waitUntil(_flat.completed, 1);
 }
 
-void ToggleMidiThruAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
+void ToggleMidiThruAction::updateView(ControlContext &ctx) {
+    LOG_INFO("Midi thru for unit %u is set to %s", 
+                _action.targetId, (_action.newState ? "true" : "false"));
 
-    switch(_step) {
-        case(1): {
-            bool res = _flat.completed.load(std::memory_order_acquire);
-            if(res) {
-                _step = 2;
-                setState(ActionState::Executing);
-            }
-        } break;
-        default: assert(false && "Unreachable"); break;
+    AudioUnitView * view = ctx.projectView->getUnitById(_action.targetId);
+    if(!view) {
+        LOG_ERROR("Failed to find unit view with id %u", _action.targetId);
+        return;
     }
+
+    if(direction() == ActionDirection::Forward) {
+        view->setMidiThru(_action.newState);
+    } else {
+        view->setMidiThru(_oldState);
+    }
+
+    _action.finished();
+
+    finished();
 }
 
 

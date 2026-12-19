@@ -10,38 +10,34 @@
 
 #include "common/logger.h"
 
-#include <cassert>
-
 namespace slr {
 
 VMKTriggerAction::VMKTriggerAction(const ActionBase *base) :
     _action( *(static_cast<const Actions::VMKTrigger*>(base)) )
 {
-
+    _tasks[0] = [this](auto &ctx) { addNote(ctx); };
 }
 
 VMKTriggerAction::~VMKTriggerAction() {
 
 }
 
-void VMKTriggerAction::exec(ControlContext &ctx) {
-    assert(getState() == ActionState::Executing);
-
+void VMKTriggerAction::addNote(ControlContext &ctx) {
     if(_action.note < 0 || _action.note > 127) {
-        LOG_ERROR("Wrong note value %d expected >= 0 and <= 127", _action.note); 
-        abortAction();
+        LOG_FAIL("Wrong note value %d expected >= 0 and <= 127", _action.note); 
+        abort();
         return; 
     }
 
     if(_action.velocity < 0 || _action.velocity > 127) {
-        LOG_ERROR("Wrong note velocity %d expected >= 0 and <= 127", _action.velocity); 
-        abortAction();
+        LOG_FAIL("Wrong note velocity %d expected >= 0 and <= 127", _action.velocity); 
+        abort();
         return;
     }
 
     if(_action.channel < 0 || _action.channel > 15) {
-        LOG_ERROR("Wrong note channel %d expected >= 0 and <= 15", _action.channel); 
-        abortAction();
+        LOG_FAIL("Wrong note channel %d expected >= 0 and <= 15", _action.channel); 
+        abort();
         return; 
     }
 
@@ -53,15 +49,9 @@ void VMKTriggerAction::exec(ControlContext &ctx) {
     ev.offset = 0;
 
     ctx.midiController->addVirtualKbdEvent(ev);
-
-    setState(ActionState::Finished);
+    
+    finished();
 }
-
-void VMKTriggerAction::checkWaitingCondition(ControlContext &ctx) {
-    assert(getState() == ActionState::Waiting);
-
-}
-
 
 std::unique_ptr<ActionExecutable> createVMKTriggerAction(const ActionBase *base) {
     return std::make_unique<VMKTriggerAction>(base);

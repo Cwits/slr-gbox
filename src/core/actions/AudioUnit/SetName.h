@@ -7,7 +7,6 @@
 #include "core/actions/Actions.h"
 
 #include <memory>
-#include <atomic>
 
 namespace slr {
 
@@ -17,12 +16,11 @@ struct SetNameAction : public ActionExecutable, public Undoable {
     SetNameAction(const ActionBase *base);
     ~SetNameAction();
 
-    void exec(ControlContext &ctx) override;
-    void checkWaitingCondition(ControlContext &ctx) override;
-
     private:
     const Actions::SetName _action;
     std::string _oldName;
+
+    void setName(ControlContext &ctx);
 };
 
 std::unique_ptr<ActionExecutable> createSetNameAction(const ActionBase*);
